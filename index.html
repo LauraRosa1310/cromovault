@@ -17329,7 +17329,7 @@ function _cvAutoCrop(blob, cb){
   } catch(e) { cb(blob, null); }
 }
 window._cvAutoCrop = _cvAutoCrop;
-var _CV_KEYMAP = { cardshows: "cv10_cardshows", lotsData: "cv10_lots", directosData: "cv10_directos", gestorBreaks: "tcg_breaks_v2", aperturas: "cv10_aperturas", breakPart: "cv10_break_part", invoices: "cv10i", rainbows: "cv10_rainbows", psaItems: "cv10p", enviosData: "cv10_envios" };
+var _CV_KEYMAP = { cardshows: "cv10_cardshows", lotsData: "cv10_lots", directosData: "cv10_directos", gestorBreaks: "tcg_breaks_v2", aperturas: "cv10_aperturas", breakPart: "cv10_break_part", invoices: "cv10i", rainbows: "cv10_rainbows", psaItems: "cv10p", enviosData: "cv10_envios", etapaData: "cv10_etapa" };
 function _cvUnsynced(){ try { return JSON.parse(localStorage.getItem("cv10_unsynced") || "{}") || {}; } catch(e){ return {}; } }
 function _cvMarkUnsynced(keys, on){ var u = _cvUnsynced(); keys.forEach(function(k){ if (!_CV_KEYMAP[k]) return; if (on) u[k] = Date.now(); else delete u[k]; }); try { localStorage.setItem("cv10_unsynced", JSON.stringify(u)); } catch(e){} }
 function _cvPendingCount(){ var n = Object.keys(_cvUnsynced()).length; var cs = window._cvLatestCards || []; if (window._cvCardsV2) { if (!window._cvCardsReady) return n + (window._cvQueued ? 1 : 0); var syn = window._cvSynced || {}; cs.forEach(function(c){ if (c && c.id && (syn[c.id] === undefined || (c._u || 0) > syn[c.id])) n++; }); } else { n += (window._cvInflight || 0); } return n; }
@@ -17721,6 +17721,9 @@ function CardForm({ onSave, onClose, editCard, defMode, lots, saveLots, cards, p
                     f.mode === "inventory" && (f.destino || "directa") === "inversion" && React.createElement("div", { style: { marginBottom: 12 } },
                         React.createElement("label", { style: LS }, "Plazo de la inversi\u00f3n"),
                         React.createElement("div", { style: { display: "flex", gap: 6 } }, [["corto","\u23F1\uFE0F Corto","< 6 meses"],["medio","\uD83D\uDCC8 Medio","6 m \u2013 2 a\u00f1os"],["largo","\uD83C\uDFE6 Largo","+ 2 a\u00f1os"]].map(function(p){ var on = f.plazo === p[0]; return React.createElement("button", { key: p[0], type: "button", onClick: function(){ sf("plazo", on ? "" : p[0]); }, style: { flex: 1, minWidth: 0, padding: "7px 4px", borderRadius: 8, border: "1.5px solid " + (on ? "#1D5FBF" : BDR), background: on ? "#1D5FBF" : "#fff", color: on ? "#fff" : SUB, cursor: "pointer", fontFamily: "Inter,sans-serif", lineHeight: 1.2 } }, React.createElement("div", { style: { fontSize: 12, fontWeight: 700 } }, p[1]), React.createElement("div", { style: { fontSize: 9.5, opacity: 0.8 } }, p[2])); }))),
+                    f.mode === "inventory" && f.status !== "sold" && React.createElement("div", { style: { marginBottom: 12 } },
+                        React.createElement("label", { style: LS }, "\u00bfD\u00f3nde la gestionas?"),
+                        React.createElement("div", { style: { display: "flex", gap: 6 } }, [["", "\uD83C\uDDE6\uD83C\uDDFA Australia", "ahora", ET_AU], ["es", "\uD83C\uDDEA\uD83C\uDDF8 Espa\u00f1a", "pendiente", ET_ES]].map(function(p){ var on = (f.pais === "es" ? "es" : "") === p[0]; return React.createElement("button", { key: p[0] || "au", type: "button", onClick: function(){ sf("pais", p[0]); }, style: { flex: 1, minWidth: 0, padding: "7px 4px", borderRadius: 8, border: "1.5px solid " + (on ? p[3] : BDR), background: on ? p[3] : "#fff", color: on ? "#fff" : SUB, cursor: "pointer", fontFamily: "Inter,sans-serif", lineHeight: 1.2 } }, React.createElement("div", { style: { fontSize: 12, fontWeight: 700 } }, p[1]), React.createElement("div", { style: { fontSize: 9.5, opacity: 0.85 } }, p[2])); }))),
                     f.mode === "inventory" && f.status === "listed" && (!catOpen ? React.createElement("button", { type: "button", onClick: function(){ setCatOpen(true); }, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 12, padding: "10px 12px", borderRadius: 10, border: "1.5px dashed " + (f.web ? "#1D5FBF" : BDR), background: f.web ? "#eef4fd" : "#fff", cursor: "pointer", fontFamily: "Inter,sans-serif", textAlign: "left" } },
                         React.createElement("span", { style: { fontSize: 13, fontWeight: 700, color: f.web ? "#1D5FBF" : TXT } }, f.web ? "\u2714 En cat\u00e1logo web" : "\uD83D\uDECD\uFE0F A\u00f1adir al cat\u00e1logo"),
                         React.createElement("span", { style: { fontSize: 12, color: SUB, whiteSpace: "nowrap" } }, (f.targetPrice ? ("Precio: " + eu(parseFloat(f.targetPrice) || 0)) : "Poner precio") + "  \u203A")) : React.createElement("div", { style: { marginBottom: 12, padding: "10px 12px", borderRadius: 10, border: "1px solid " + BDR, background: BGS } },
@@ -17914,7 +17917,7 @@ function CardRow({ card, onEdit, onDelete, onSell, onDuplicate, showPnl, onSetDe
                     React.createElement("div", null,
                         React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" } },
                             card.isFavorite && React.createElement("span", { style: { fontSize: 11 } }, "\u2B50"),
-                            React.createElement("span", { style: { fontSize: 13, fontWeight: 600 } }, card.name),
+                            React.createElement("span", { style: { fontSize: 13, fontWeight: 600 } }, card.name, (card.pais === "es" && card.status !== "sold") ? React.createElement("span", { title: "Pendiente para Espa\u00f1a", style: { marginLeft: 6, fontSize: 10, fontWeight: 700, color: ET_ES, background: ET_ES + "14", padding: "1px 6px", borderRadius: 10 } }, "\uD83C\uDDEA\uD83C\uDDF8 Espa\u00f1a") : null),
                             alert30 && React.createElement("span", { style: { fontSize: 10, background: "#fecaca", color: RED, borderRadius: 4, padding: "1px 5px", fontWeight: 600 } },
                                 "+",
                                 daysListed,
@@ -18462,7 +18465,7 @@ function CardRowMobile({ card, onEdit, onDelete, onSell, onDuplicate, onSetDesti
         h("div", { onClick: function(){ if (_lpFired.current) { _lpFired.current = false; return; } onEdit(card); }, onTouchStart: lpStart, onTouchMove: lpCancel, onTouchEnd: lpCancel, onContextMenu: function(e){ if (onLongPress) e.preventDefault(); }, style: { display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer", WebkitUserSelect: "none", userSelect: "none", WebkitTouchCallout: "none" } },
             img ? h("img", { src: img, style: { width: 42, height: 42, objectFit: "contain", borderRadius: 7, border: "1px solid " + BDR, background: "#fff", flexShrink: 0 } }) : h("div", { style: { width: 42, height: 42, borderRadius: 7, background: BGS, border: "1px solid " + BDR, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13 } }, (CATS[card.category] || "\uD83C\uDCCF").slice(0, 2)),
             h("div", { style: { flex: 1, minWidth: 0 } },
-                h("div", { style: { fontSize: 13, fontWeight: 600, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } }, (card.isFavorite ? "\u2B50 " : "") + card.name),
+                h("div", { style: { fontSize: 13, fontWeight: 600, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } }, (card.isFavorite ? "\u2B50 " : "") + card.name + ((card.pais === "es" && card.status !== "sold") ? " \uD83C\uDDEA\uD83C\uDDF8" : "")),
                 h("div", { style: { fontSize: 11, color: MUT, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, (card.series || CATS[card.category] || "") + (card.condition && card.condition !== "Raw" ? " \u00b7 " + card.condition : "") + (days !== null ? " \u00b7 " + days + "d en venta" : ""))),
             h("div", { style: { textAlign: "right", flexShrink: 0 } },
                 h("div", { style: { fontSize: 13, fontWeight: 700, color: isSold ? cl(n) : TXT } }, isSold ? (sg(n) + eu(n)) : eu(cost)),
@@ -18517,6 +18520,7 @@ function InvTab({ cards, onEdit, onDelete, onSell, onDuplicate, onBulk, onBulkDe
     const [bf, setBf] = useState({ status: "", location: "", category: "", series: "", buyPrice: "", destino: "" });
     const [destFl, setDestFl] = useState(function(){ return window._cvInvDest||""; });
     const [plazoFl, setPlazoFl] = useState("");
+    const [paisFl, setPaisFl] = useState(function(){ var v = window._cvInvPais || ""; window._cvInvPais = ""; return v; });
     const [destPick, setDestPick] = useState(null);
     useEffect(function(){ var bad=cards.filter(function(c){ return c.mode==="inventory" && cardDest(c)==="inversion" && c.status==="listed"; }).map(function(c){ return c.id; }); if(bad.length && onBulk) onBulk(bad,{status:"holding"}); }, []);
     const [bulkOpen, setBulkOpen] = useState(false);
@@ -18553,6 +18557,7 @@ function InvTab({ cards, onEdit, onDelete, onSell, onDuplicate, onBulk, onBulkDe
         if (destFl === "subasta") { if (!_enMonton(c)) return false; }
         else if (destFl && cardDest(c) !== destFl) return false;
         if (destFl === "inversion" && plazoFl && (plazoFl === "none" ? !!c.plazo : c.plazo !== plazoFl)) return false;
+        if (paisFl === "es" && !(c.pais === "es" && c.status !== "sold")) return false;
         if (sr && !c.name.toLowerCase().includes(sr.toLowerCase()))
             return false;
         return true;
@@ -18632,7 +18637,7 @@ function InvTab({ cards, onEdit, onDelete, onSell, onDuplicate, onBulk, onBulkDe
                 React.createElement("input", { value: sr, onChange: e => setSr(e.target.value), placeholder: "\uD83D\uDD0D Buscar...", style: Object.assign(Object.assign({}, IS), { maxWidth: isMob ? "none" : 150, flex: isMob ? "1 1 120px" : "0 1 auto", background: BGS, padding: "7px 10px" }) }),
                 isMob ? React.createElement("button", { onClick: function(){ setShowFilt(!showFilt); }, style: { padding: "7px 11px", borderRadius: 8, border: "1.5px solid " + ((showFilt || statusFl.size || catFl.size || locFl.size || lotFl.size) ? BLUE : BDR), background: (statusFl.size || catFl.size || locFl.size || lotFl.size) ? "#eff4ff" : "transparent", color: (showFilt || statusFl.size || catFl.size || locFl.size || lotFl.size) ? BLUE : SUB, fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "Inter,sans-serif", flexShrink: 0 } }, "Filtros" + ((statusFl.size + catFl.size + locFl.size + lotFl.size) ? " (" + (statusFl.size + catFl.size + locFl.size + lotFl.size) + ")" : "") + (showFilt ? " \u25B4" : " \u25BE")) : null,
                 (!isMob || showFilt) && React.createElement("div", { style: { display: "flex", gap: 5, flexWrap: "wrap", alignItems: "center" } },
-                    [["holding", "Cartera", BLUE], ["listed", "En venta", AMBER], ["sold", "Vendidas", GREEN], ["reserved", "🔖 Reserv.", "#0891b2"], ["fav", "⭐", PURPLE], ["psa", "PSA", "#A50044"]].map(([k, l, ac]) => (React.createElement("button", { key: k, onClick: () => toggleSet(setStatusFl, k), style: { padding: "4px 10px", borderRadius: 20, border: "1.5px solid " + (statusFl.has(k) ? ac : BDR), background: statusFl.has(k) ? ac + "22" : "transparent", color: statusFl.has(k) ? ac : SUB, fontSize: 11, fontWeight: 500, cursor: "pointer" } }, l))),
+                    [["holding", "Cartera", BLUE], ["listed", "En venta", AMBER], ["sold", "Vendidas", GREEN], ["reserved", "🔖 Reserv.", "#0891b2"], ["fav", "⭐", PURPLE], ["psa", "PSA", "#A50044"]].map(([k, l, ac]) => (React.createElement("button", { key: k, onClick: () => toggleSet(setStatusFl, k), style: { padding: "4px 10px", borderRadius: 20, border: "1.5px solid " + (statusFl.has(k) ? ac : BDR), background: statusFl.has(k) ? ac + "22" : "transparent", color: statusFl.has(k) ? ac : SUB, fontSize: 11, fontWeight: 500, cursor: "pointer" } }, l))), React.createElement("button", { key: "pais-es", onClick: function(){ setPaisFl(paisFl === "es" ? "" : "es"); }, title: "Cartas sin vender pendientes para Espa\u00f1a", style: { padding: "4px 10px", borderRadius: 20, border: "1.5px solid " + (paisFl === "es" ? ET_ES : BDR), background: paisFl === "es" ? ET_ES + "22" : "transparent", color: paisFl === "es" ? ET_ES : SUB, fontSize: 11, fontWeight: 600, cursor: "pointer" } }, "\uD83C\uDDEA\uD83C\uDDF8 Espa\u00f1a"),
                     React.createElement("span", { style: { width: 1, height: 18, background: BDR, display: "inline-block", margin: "0 2px" } }),
                     [["futbol_m", "⚽ Masc."], ["futbol_f", "⚽ Fem."], ["nba", "🏀"], ["trading", "🃏"]].filter(function(x){ return inv.some(function(c){ return c.category === x[0]; }); }).map(([k, l]) => (React.createElement("button", { key: k, onClick: () => toggleSet(setCatFl, k), style: { padding: "4px 10px", borderRadius: 20, border: "1.5px solid " + (catFl.has(k) ? BLUE : BDR), background: catFl.has(k) ? "#eff4ff" : "transparent", color: catFl.has(k) ? BLUE : SUB, fontSize: 11, fontWeight: 500, cursor: "pointer" } }, l))),
                     React.createElement("span", { style: { width: 1, height: 18, background: BDR, display: "inline-block", margin: "0 2px" } }),
@@ -18670,6 +18675,8 @@ function InvTab({ cards, onEdit, onDelete, onSell, onDuplicate, onBulk, onBulkDe
                   return React.createElement("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 } },
                     React.createElement("select", { disabled: dis, value: "", "aria-label": "Cambiar destino", onChange: function(e){ var v = e.target.value; if (v) bulkDest(v); }, style: Object.assign({}, cS, { appearance: "none", WebkitAppearance: "none", paddingRight: 22, backgroundImage: "none" }) }, React.createElement("option", { value: "" }, "\uD83C\uDFF7\uFE0F Destino \u25BE"), ["inversion","directa","subasta"].map(function(k){ return React.createElement("option", { key: k, value: k }, DESTINOS[k].l); }), React.createElement("option", { value: "coleccion" }, "A mi colecci\u00f3n")),
                     React.createElement("select", { disabled: dis, value: "", "aria-label": "Cambiar estado", onChange: function(e){ var v = e.target.value; if (v && onBulk) onBulk(ids, { status: v }); }, style: Object.assign({}, cS, { appearance: "none", WebkitAppearance: "none", paddingRight: 22 }) }, React.createElement("option", { value: "" }, "\u25CF Estado \u25BE"), React.createElement("option", { value: "holding" }, "Cartera"), React.createElement("option", { value: "listed" }, "En venta"), React.createElement("option", { value: "sold" }, "Vendida")),
+                    React.createElement("select", { disabled: dis, value: "", "aria-label": "D\u00f3nde se gestiona", onChange: function(e){ var v = e.target.value; if (!v || !onBulk) return; var okIds = ids.filter(function(id){ var c1 = cards.find(function(x){ return x.id === id; }); return c1 && c1.status !== "sold"; }); if (!okIds.length) { if (window._cvToast) window._cvToast("Las vendidas no se pueden mover"); return; } onBulk(okIds, { pais: v === "es" ? "es" : "" }); if (window._cvToast) window._cvToast(okIds.length + (okIds.length === 1 ? " carta" : " cartas") + (v === "es" ? " \u2192 pendientes para Espa\u00f1a" : " \u2192 Australia")); }, style: Object.assign({}, cS, { appearance: "none", WebkitAppearance: "none", paddingRight: 22, color: ET_ES, borderColor: "#f3c4d0" }) },
+                      React.createElement("option", { value: "" }, "\uD83C\uDDE6\uD83C\uDDFA/\uD83C\uDDEA\uD83C\uDDF8 Pa\u00eds\u2026"), React.createElement("option", { value: "es" }, "\uD83C\uDDEA\uD83C\uDDF8 Pendiente para Espa\u00f1a"), React.createElement("option", { value: "au" }, "\uD83C\uDDE6\uD83C\uDDFA Gestionar en Australia")),
                     destFl === "inversion" ? React.createElement("select", { disabled: dis, value: "", "aria-label": "Cambiar plazo", onChange: function(e){ var v = e.target.value; if (!v || !onBulk) return; onBulk(ids, { plazo: v === "none" ? "" : v }); if (window._cvToast) window._cvToast(ids.length + (ids.length === 1 ? " carta" : " cartas") + " \u2192 " + ({corto:"corto plazo",medio:"medio plazo",largo:"largo plazo",none:"sin plazo"})[v]); }, style: Object.assign({}, cS, { appearance: "none", WebkitAppearance: "none", paddingRight: 22, color: "#1D5FBF", borderColor: "#c9dcf7" }) },
                       React.createElement("option", { value: "" }, "\u23F3 Plazo\u2026"), React.createElement("option", { value: "corto" }, "\u23F1\uFE0F Corto plazo"), React.createElement("option", { value: "medio" }, "\uD83D\uDCC8 Medio plazo"), React.createElement("option", { value: "largo" }, "\uD83C\uDFE6 Largo plazo"), React.createElement("option", { value: "none" }, "Quitar plazo")) : null,
                     React.createElement("button", { disabled: dis, onClick: function(){ if (onBulk) onBulk(ids, { web: true, webAt: Date.now() }); if (window._cvToast) window._cvToast(ids.length + " al cat\u00e1logo web (las que est\u00e9n En venta)"); }, style: Object.assign({}, cS, { color: "#1D5FBF" }) }, "\uD83D\uDECD\uFE0F Al cat\u00e1logo"),
@@ -19804,6 +19811,11 @@ function LotsTab({ lots, saveLots, cards, setCards, onEdit, onAddNew }) {
                     React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(100px,1fr))", gap: 8, marginBottom: 12 } }, [{ l: "\uD83D\uDCBC Invertido (negocio)", v: eu(invested), c: TXT }].concat(lotColCards.length ? [{ l: "\u2B50 Colecci\u00f3n", v: eu(lotColCards.reduce(function(a, c){ return a + (c.buyPrice || 0) * (c.quantity || 1); }, 0)), c: PURPLE }] : []).concat([{ l: "Venta est. +40%", v: eu(invested * 1.4), c: PURPLE }, { l: "Benef. est. +40%", v: "+" + eu(invested * 0.4), c: PURPLE }, { l: "Recuperado", v: eu(recovered), c: GREEN }, { l: "En cartera", v: eu(inPortfolio), c: BLUE }, { l: "P&L", v: (pl >= 0 ? "+" : "") + eu(pl), c: cl(pl) }, { l: "ROI", v: roi.toFixed(0) + "%", c: cl(roi) }, { l: "Vendidas", v: sold.length + "/" + lotCards.length, c: TXT }]).map(({ l, v, c }) => (React.createElement("div", { key: l, style: { background: BGS, borderRadius: 8, padding: "8px 10px", border: "1px solid " + BDR } },
                         React.createElement("div", { style: { fontSize: 10, color: SUB } }, l),
                         React.createElement("div", { style: { fontSize: 14, fontWeight: 700, color: c } }, v))))),
+                    (function(){ var _uns = lotCards.filter(function(c){ return c.status !== "sold"; }); if (!_uns.length && !sold.length) return null; var _pe = _uns.filter(function(c){ return c.pais === "es"; }); var _peCost = _pe.reduce(function(a, c){ return a + (c.buyPrice || 0) * (c.quantity || 1); }, 0); var _all = _uns.length > 0 && _pe.length === _uns.length;
+                      function _mv(to){ var ids = {}; _uns.forEach(function(c){ ids[c.id] = 1; }); if (!Object.keys(ids).length || !setCards) return; setCards(function(prev){ return prev.map(function(c){ return ids[c.id] ? Object.assign({}, c, { pais: to }) : c; }); }); if (window._cvToast) window._cvToast(to === "es" ? (_uns.length + " cartas del lote \u2192 pendientes para Espa\u00f1a") : "Lote devuelto a Australia"); }
+                      return React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", background: _pe.length ? ET_ES + "0f" : BGS, border: "1px solid " + (_pe.length ? ET_ES + "40" : BDR), borderRadius: 10, padding: "9px 12px", marginBottom: 12 } },
+                        React.createElement("div", { style: { fontSize: 12, color: TXT, lineHeight: 1.45 } }, React.createElement("b", null, "\uD83C\uDDEA\uD83C\uDDF8 Pendiente Espa\u00f1a: " + _pe.length + (_pe.length === 1 ? " carta" : " cartas") + " \u00b7 " + eu(_peCost)), React.createElement("span", { style: { color: SUB } }, " \u00b7 ya vendido: " + sold.length + " (" + eu(recovered) + ")" + (_uns.length - _pe.length > 0 && _pe.length ? " \u00b7 " + (_uns.length - _pe.length) + " siguen en Australia" : ""))),
+                        _uns.length ? React.createElement("button", { type: "button", onClick: function(){ _mv(_all ? "" : "es"); }, style: { padding: "6px 11px", borderRadius: 8, border: "1.5px solid " + (_all ? BDR : ET_ES), background: _all ? "#fff" : ET_ES, color: _all ? SUB : "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "Inter,sans-serif", whiteSpace: "nowrap" } }, _all ? "\uD83C\uDDE6\uD83C\uDDFA Devolver a Australia" : "\uD83C\uDDEA\uD83C\uDDF8 Mover lote a Espa\u00f1a") : null); })(),
                     React.createElement("div", { style: { marginBottom: 6 } },
                         React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 11, color: SUB, marginBottom: 4 } },
                             React.createElement("span", null, "Progreso de ventas"),
@@ -22397,6 +22409,173 @@ function EnviosTab(props){
 }
 /* ===== fin Envíos ===== */
 
+/* ===== v332 · Etapas Australia / España ===== */
+var ET_AU = "#1D5FBF", ET_ES = "#C6244E";
+function _etLoad(){ try{ var v=JSON.parse(localStorage.getItem("cv10_etapa")||"null"); if(v&&typeof v==="object") return { mode:(v.mode==="espana"?"espana":"australia"), espStart:(v.espStart||""), u:(v.u||0) }; }catch(e){} return { mode:"australia", espStart:"", u:0 }; }
+window._cvEtapaSave=function(ch){
+  var v=Object.assign({}, _etLoad(), ch||{}, { u: Date.now() });
+  try{ localStorage.setItem("cv10_etapa", JSON.stringify(v)); }catch(e){}
+  try{ window.dispatchEvent(new Event("cv-etapa")); }catch(e){}
+  try{ if(window._saveToFirestore) window._saveToFirestore({ etapaData: v }); }catch(e){}
+  return v;
+};
+window._cvEtapaIncoming=function(r){
+  if(!r||typeof r!=="object") return;
+  var l=_etLoad();
+  if((r.u||0)>(l.u||0)){ try{ localStorage.setItem("cv10_etapa", JSON.stringify({ mode:(r.mode==="espana"?"espana":"australia"), espStart:(r.espStart||""), u:r.u })); window.dispatchEvent(new Event("cv-etapa")); }catch(e){} }
+};
+function _etToday(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function _etFmt(d){ if(!d) return ""; var p=String(d).slice(0,10).split("-"); return p.length===3?(p[2]+"/"+p[1]+"/"+p[0]):d; }
+function _etCost(c){ return (c.buyPrice||0)*(c.quantity||1); }
+function _etRec(c){ return (c.sellPrice||0)*(c.quantity||1)*(1-(c.platformFee||0)/100)-(c.shippingCost||0); }
+function _etBought(c){ if(c.buyDate) return c.buyDate; var t=(typeof _invCreated==="function")?_invCreated(c):0; if(!t) return ""; var d=new Date(t); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function _etOrigin(c, es){ if(!es) return "au"; var d=_etBought(c); return (!d || d < es) ? "au" : "es"; }
+function _etSoldIn(c, es){ if(!c || c.status!=="sold") return null; if(!es) return "au"; var d=c.sellDate||""; if(d) return d >= es ? "es" : "au"; return _etOrigin(c, es); }
+function _etInv(cards){ return (cards||[]).filter(function(c){ return c && c.mode==="inventory"; }); }
+/* Cartas que ve el Inicio según la etapa elegida */
+function _etDashCards(cards, et){
+  var es=et&&et.espStart; if(!es) return cards;
+  if(et.mode==="australia") return cards.filter(function(c){ return _etOrigin(c, es)==="au"; });
+  return cards.filter(function(c){ if(_etOrigin(c, es)==="es") return true; return c.status==="sold" && _etSoldIn(c, es)==="es"; });
+}
+function _etPendEs(cards){ return _etInv(cards).filter(function(c){ return c.status!=="sold" && c.pais==="es"; }); }
+function _etStats(cards, es){
+  var inv=_etInv(cards), o={ au:{ inv:0, n:0, sold:0, rec:0, prof:0, plat:{} }, es:{ inv:0, n:0, sold:0, rec:0, prof:0, plat:{} }, tr:{ n:0, cost:0, soldN:0, soldCost:0, left:0, leftCost:0 } };
+  inv.forEach(function(c){
+    var org=_etOrigin(c, es); o[org].inv+=_etCost(c); o[org].n++;
+    var si=_etSoldIn(c, es);
+    if(si){ var b=o[si]; b.sold++; b.rec+=_etRec(c); b.prof+=np(c); var pl=c.platform||(c.dirId?"Subasta":"Sin indicar"); b.plat[pl]=(b.plat[pl]||0)+1; }
+    if(es && org==="au" && (c.status!=="sold" || si==="es")){ o.tr.n++; o.tr.cost+=_etCost(c); if(c.status==="sold"){ o.tr.soldN++; o.tr.soldCost+=_etCost(c); } else { o.tr.left++; o.tr.leftCost+=_etCost(c); } }
+  });
+  ["au","es"].forEach(function(k){ var best="", bn=0; Object.keys(o[k].plat).forEach(function(p){ if(o[k].plat[p]>bn){ bn=o[k].plat[p]; best=p; } }); o[k].top=best; });
+  return o;
+}
+
+function EtapaSwitch(props){
+  var h=React.createElement, et=props.etapa;
+  function pick(m){ if(m===et.mode) return; if(m==="espana" && !et.espStart){ if(props.onWizard) props.onWizard(); return; } window._cvEtapaSave({ mode:m }); }
+  var b=function(m,flag,lbl,col){ var on=et.mode===m; return h("button",{ type:"button", onClick:function(){ pick(m); }, "aria-pressed": on, title:(m==="espana"?"Formato España":"Formato Australia"), style:{ border:"none", borderRadius:7, padding:"5px 9px", background:on?col:"transparent", color:on?"#fff":SUB, fontSize:11.5, fontWeight:700, cursor:"pointer", fontFamily:"Inter,sans-serif", whiteSpace:"nowrap", display:"flex", alignItems:"center", gap:4 } }, flag, props.compact ? null : h("span",{ className:"cv-hide-mobile" }, lbl)); };
+  return h("div",{ role:"group", "aria-label":"Formato", style:{ display:"flex", gap:2, padding:2, borderRadius:9, background:"#eef1f6", border:"1px solid "+BDR } },
+    b("australia","\uD83C\uDDE6\uD83C\uDDFA","Australia",ET_AU), b("espana","\uD83C\uDDEA\uD83C\uDDF8","Espa\u00f1a",ET_ES));
+}
+
+function EtapaBanner(props){
+  var h=React.createElement, et=props.etapa, cards=props.cards||[], es=et.espStart;
+  var btn=function(txt,fn,col,solid){ return h("button",{ type:"button", onClick:fn, style:{ padding:"8px 12px", borderRadius:9, border:"1.5px solid "+col, background:solid?col:"#fff", color:solid?"#fff":col, fontSize:12.5, fontWeight:700, cursor:"pointer", fontFamily:"Inter,sans-serif", whiteSpace:"nowrap" } }, txt); };
+  if(et.mode==="australia"){
+    var pend=_etPendEs(cards), cost=pend.reduce(function(a,c){ return a+_etCost(c); },0);
+    return h(Card,{ style:{ padding:"14px 16px", marginBottom:14, borderTop:"3px solid "+ET_ES } },
+      h("div",{ style:{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12, flexWrap:"wrap" } },
+        h("div",{ style:{ minWidth:0 } },
+          h("div",{ style:{ fontSize:13.5, fontWeight:800 } }, "\uD83C\uDDEA\uD83C\uDDF8 Pendiente para Espa\u00f1a"),
+          h("div",{ style:{ fontSize:20, fontWeight:800, marginTop:2 } }, pend.length+(pend.length===1?" carta":" cartas")+" \u00b7 "+eu(cost)),
+          h("div",{ style:{ fontSize:11.5, color:SUB, marginTop:2 } }, es ? ("Ya empezaste la etapa Espa\u00f1a el "+_etFmt(es)+". Est\u00e1s viendo los n\u00fameros de Australia.") : "Solo cuenta las que a\u00fan tienes: si vendes una, se resta sola.")),
+        h("div",{ style:{ display:"flex", gap:8, flexWrap:"wrap" } },
+          pend.length ? btn("Ver cartas", function(){ window._cvInvPais="es"; if(props.onGo) props.onGo("inventory"); }, ET_ES, false) : null,
+          es ? btn("\uD83C\uDDEA\uD83C\uDDF8 Ir a formato Espa\u00f1a", function(){ window._cvEtapaSave({ mode:"espana" }); }, ET_ES, true) : btn("\u2708\uFE0F Me voy a Espa\u00f1a", function(){ if(props.onWizard) props.onWizard(); }, ET_ES, true))));
+  }
+  if(!es) return null;
+  var st=_etStats(cards, es);
+  return h(Card,{ style:{ padding:"14px 16px", marginBottom:14, borderTop:"3px solid "+ET_ES } },
+    h("div",{ style:{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:12, flexWrap:"wrap" } },
+      h("div",{ style:{ minWidth:0 } },
+        h("div",{ style:{ fontSize:12, color:SUB, fontWeight:600 } }, "\uD83C\uDDEA\uD83C\uDDF8 Etapa Espa\u00f1a \u00b7 desde "+_etFmt(es)),
+        h("div",{ style:{ fontSize:13.5, fontWeight:800, marginTop:4 } }, "Stock tra\u00eddo de Australia: "+st.tr.left+(st.tr.left===1?" carta":" cartas")+" \u00b7 "+eu(st.tr.leftCost)),
+        h("div",{ style:{ fontSize:11.5, color:SUB, marginTop:2 } }, st.tr.soldN+" ya vendidas en Espa\u00f1a. Los n\u00fameros de abajo cuentan solo lo de Espa\u00f1a: lo comprado aqu\u00ed y lo vendido aqu\u00ed.")),
+      btn("Ver etapas", function(){ if(props.onEtapas) props.onEtapas(); }, ET_ES, false)));
+}
+
+function EtapaWizard(props){
+  var h=React.createElement, cards=props.cards||[];
+  var _d=React.useState(_etLoad().espStart||_etToday()), dt=_d[0], setDt=_d[1];
+  var _v=React.useState("keep"), vin=_v[0], setVin=_v[1];
+  var _b=React.useState(false), busy=_b[0], setBusy=_b[1];
+  if(typeof useEscClose==="function") useEscClose(true, props.onClose);
+  var inv=_etInv(cards), unsold=inv.filter(function(c){ return c.status!=="sold"; });
+  var pend=unsold.filter(function(c){ return c.pais==="es"; }), notMarked=unsold.length-pend.length;
+  var dirLeft=unsold.filter(function(c){ return cardDest(c)==="directa"; });
+  var st=_etStats(cards, dt);
+  var sumBy=function(list){ var g={}; list.forEach(function(c){ var k=cardDest(c); g[k]=g[k]||{n:0,cost:0}; g[k].n++; g[k].cost+=_etCost(c); }); return g; };
+  var g=sumBy(unsold);
+  var rowS={ display:"flex", justifyContent:"space-between", padding:"7px 0", fontSize:13, borderBottom:"1px solid "+BDR };
+  function go(){
+    if(!dt){ alert("Pon la fecha de inicio en Espa\u00f1a"); return; }
+    setBusy(true);
+    try{
+      if(vin==="subasta" && dirLeft.length && props.onBulk){
+        var now=Date.now(), grp={};
+        dirLeft.forEach(function(c){ var ch=Object.assign({ destino:"subasta", destinoAt:now }, _cvDestStatus(c,"subasta")); var k=JSON.stringify(ch); (grp[k]=grp[k]||{ ch:ch, ids:[] }).ids.push(c.id); });
+        Object.keys(grp).forEach(function(k){ props.onBulk(grp[k].ids, grp[k].ch); });
+      }
+      window._cvEtapaSave({ mode:"espana", espStart:dt });
+      if(window._cvToast) window._cvToast("\uD83C\uDDEA\uD83C\uDDF8 Etapa Espa\u00f1a empezada. \u00a1Bienvenida!");
+      if(props.onDone) props.onDone();
+    }catch(e){ alert("No se pudo completar: "+e.message); setBusy(false); }
+  }
+  return h("div",{ style:{ position:"fixed", inset:0, background:"rgba(15,23,42,.45)", zIndex:600, display:"flex", alignItems:"center", justifyContent:"center", padding:16 }, onClick:function(e){ if(e.target===e.currentTarget && props.onClose) props.onClose(); } },
+    h("div",{ role:"dialog", "aria-label":"Me voy a Espa\u00f1a", style:{ background:BG, borderRadius:16, width:"100%", maxWidth:480, maxHeight:"90vh", overflowY:"auto", boxShadow:"0 20px 60px rgba(0,0,0,.25)" } },
+      h("div",{ style:{ padding:"18px 20px 12px", borderBottom:"1px solid "+BDR, borderTop:"4px solid "+ET_ES, borderRadius:"16px 16px 0 0" } },
+        h("div",{ style:{ display:"flex", justifyContent:"space-between", alignItems:"center" } },
+          h("div",{ style:{ fontFamily:"'Saira Condensed',Inter,sans-serif", fontSize:24, fontWeight:800, textTransform:"uppercase", letterSpacing:"0.02em" } }, "\u2708\uFE0F Me voy a Espa\u00f1a"),
+          h("button",{ type:"button", onClick:props.onClose, "aria-label":"Cerrar", style:{ border:"none", background:"none", fontSize:20, color:SUB, cursor:"pointer" } }, "\u2715")),
+        h("div",{ style:{ fontSize:12.5, color:SUB, marginTop:4, lineHeight:1.45 } }, "Cerramos la etapa Australia y empezamos de cero. No se borra nada: la etapa Australia queda guardada y puedes volver a verla cuando quieras.")),
+      h("div",{ style:{ padding:"14px 20px", display:"flex", flexDirection:"column", gap:14 } },
+        h("div",null,
+          h("div",{ style:{ fontSize:11, fontWeight:700, color:SUB, letterSpacing:"0.06em", marginBottom:4 } }, "PASA A ESPA\u00d1A COMO STOCK DE PARTIDA"),
+          ["inversion","directa","subasta"].filter(function(k){ return g[k]; }).map(function(k){ return h("div",{ key:k, style:rowS }, h("span",null,(DESTINOS[k]||{}).l||k), h("b",null, g[k].n+" \u00b7 "+eu(g[k].cost))); }),
+          h("div",{ style:Object.assign({}, rowS, { borderBottom:"none", fontWeight:800 }) }, h("span",null,"Total"), h("span",null, unsold.length+" cartas \u00b7 "+eu(unsold.reduce(function(a,c){ return a+_etCost(c); },0)))),
+          h("div",{ style:{ fontSize:11.5, color:SUB, lineHeight:1.45 } }, pend.length+" marcadas como pendientes de Espa\u00f1a"+(notMarked?" y "+notMarked+" marcadas como Australia: tambi\u00e9n pasan, porque siguen siendo tuyas.":"."))),
+        dirLeft.length ? h("div",{ style:{ border:"1.5px solid "+ET_AU, borderRadius:12, padding:"12px 14px" } },
+          h("div",{ style:{ fontSize:13, fontWeight:700 } }, "Te quedan "+dirLeft.length+" cartas en Venta directa"),
+          h("div",{ style:{ fontSize:11.5, color:SUB, margin:"2px 0 8px" } }, "\u00bfQu\u00e9 hacemos con ellas en Espa\u00f1a?"),
+          h("div",{ style:{ display:"flex", gap:6 } }, [["keep","Seguir en Venta directa"],["subasta","Pasar a Subasta"]].map(function(o){ var on=vin===o[0]; return h("button",{ key:o[0], type:"button", onClick:function(){ setVin(o[0]); }, style:{ flex:1, padding:"9px 6px", borderRadius:9, border:"1.5px solid "+(on?ET_AU:BDR), background:on?ET_AU:"#fff", color:on?"#fff":SUB, fontSize:12, fontWeight:700, cursor:"pointer", fontFamily:"Inter,sans-serif" } }, o[1]); }))) : null,
+        h("div",{ style:{ background:BGS, borderRadius:12, padding:"12px 14px" } },
+          h("div",{ style:{ fontSize:13, fontWeight:700 } }, "La etapa Australia queda guardada"),
+          h("div",{ style:{ fontSize:11.5, color:SUB, marginTop:3, lineHeight:1.45 } }, "Invertido "+eu(st.au.inv)+" \u00b7 vendido "+eu(st.au.rec)+" \u00b7 beneficio "+(st.au.prof>=0?"+":"")+eu(st.au.prof)+". La ves en An\u00e1lisis \u203A Etapas.")),
+        h("label",{ style:{ display:"flex", flexDirection:"column", gap:5, fontSize:12, fontWeight:600, color:SUB } }, "Fecha de inicio en Espa\u00f1a",
+          h("input",{ type:"date", value:dt, onChange:function(e){ setDt(e.target.value); }, style:IS })),
+        h("div",{ style:{ fontSize:11, color:MUT, lineHeight:1.45 } }, "Lo que compres o vendas desde esta fecha cuenta en Espa\u00f1a. Puedes cambiar la fecha despu\u00e9s en An\u00e1lisis \u203A Etapas.")),
+      h("div",{ style:{ padding:"0 20px 20px" } },
+        h("button",{ type:"button", disabled:busy, onClick:go, style:{ width:"100%", padding:"14px", borderRadius:12, border:"none", background:ET_ES, color:"#fff", fontSize:15, fontWeight:800, cursor:busy?"default":"pointer", fontFamily:"Inter,sans-serif", opacity:busy?0.6:1 } }, busy?"Un momento\u2026":"Empezar etapa Espa\u00f1a"))));
+}
+
+function EtapasTab(props){
+  var h=React.createElement, cards=props.cards||[], et=props.etapa, es=et.espStart;
+  var _e=React.useState(false), editD=_e[0], setEditD=_e[1];
+  var st=_etStats(cards, es), pend=_etPendEs(cards);
+  var tile=function(l,v,col){ return h("div",{ style:{ padding:"6px 0" } }, h("div",{ style:{ fontSize:11, color:SUB } }, l), h("div",{ style:{ fontSize:17, fontWeight:800, color:col||TXT } }, v)); };
+  var col=function(title,sub,color,b,isEs){ return h(Card,{ style:{ padding:"14px 16px", borderTop:"4px solid "+color, flex:"1 1 240px", minWidth:0 } },
+    h("div",{ style:{ fontSize:14, fontWeight:800 } }, title), h("div",{ style:{ fontSize:11, color:SUB, marginBottom:6 } }, sub),
+    tile(isEs?"Compras nuevas":"Invertido", eu(b.inv)), tile("Vendido", eu(b.rec)), tile("Beneficio", (b.prof>=0?"+":"")+eu(b.prof), b.prof>=0?GREEN:RED), tile("Cartas vendidas", String(b.sold)), tile("Canal principal", b.top||"\u2014")); };
+  return h("div",null,
+    h("div",{ style:{ fontSize:20, fontWeight:700, marginBottom:4 } }, "\uD83C\uDDE6\uD83C\uDDFA\uD83C\uDDEA\uD83C\uDDF8 Etapas"),
+    h("div",{ style:{ fontSize:12.5, color:SUB, marginBottom:14, lineHeight:1.45 } }, es ? "Australia hasta el "+_etFmt(es)+", Espa\u00f1a desde esa fecha. Una carta de Australia vendida en Espa\u00f1a suma su venta en Espa\u00f1a, y su coste sale del stock tra\u00eddo, no de las compras nuevas." : "Todav\u00eda est\u00e1s en la etapa Australia. Cuando vuelvas, pulsa \u00abMe voy a Espa\u00f1a\u00bb y aqu\u00ed ver\u00e1s las dos etapas por separado."),
+    h("div",{ style:{ display:"flex", gap:12, flexWrap:"wrap", marginBottom:14 } },
+      col("\uD83C\uDDE6\uD83C\uDDFA Australia", es ? ("hasta el "+_etFmt(es)+" \u00b7 cerrada") : "en curso", ET_AU, st.au, false),
+      es ? col("\uD83C\uDDEA\uD83C\uDDF8 Espa\u00f1a", "desde el "+_etFmt(es)+" \u00b7 en curso", ET_ES, st.es, true) : null),
+    es ? h(Card,{ style:{ padding:"14px 16px", marginBottom:14 } },
+      h("div",{ style:{ fontSize:14, fontWeight:800, marginBottom:8 } }, "Stock que pas\u00f3 de Australia a Espa\u00f1a"),
+      h("div",{ style:{ display:"flex", justifyContent:"space-between", fontSize:13, padding:"4px 0" } }, h("span",{ style:{ color:SUB } },"Al llegar"), h("b",null, st.tr.n+" cartas \u00b7 "+eu(st.tr.cost))),
+      h("div",{ style:{ display:"flex", justifyContent:"space-between", fontSize:13, padding:"4px 0" } }, h("span",{ style:{ color:SUB } },"Vendidas ya en Espa\u00f1a"), h("b",null, st.tr.soldN+" cartas \u00b7 "+eu(st.tr.soldCost)+" de coste")),
+      h("div",{ style:{ display:"flex", justifyContent:"space-between", fontSize:13, padding:"4px 0" } }, h("span",{ style:{ color:SUB } },"Te quedan"), h("b",null, st.tr.left+" cartas \u00b7 "+eu(st.tr.leftCost))),
+      h("div",{ style:{ height:8, borderRadius:4, background:BGS, overflow:"hidden", marginTop:8 } }, h("div",{ style:{ width:(st.tr.n?Math.round(st.tr.soldN/st.tr.n*100):0)+"%", height:"100%", background:ET_ES } })),
+      h("div",{ style:{ fontSize:11, color:SUB, marginTop:4 } }, (st.tr.n?Math.round(st.tr.soldN/st.tr.n*100):0)+"% del stock de Australia ya vendido")) :
+    h(Card,{ style:{ padding:"14px 16px", marginBottom:14 } },
+      h("div",{ style:{ fontSize:14, fontWeight:800 } }, "\uD83C\uDDEA\uD83C\uDDF8 Pendiente para Espa\u00f1a: "+pend.length+" cartas \u00b7 "+eu(pend.reduce(function(a,c){ return a+_etCost(c); },0))),
+      h("div",{ style:{ fontSize:12, color:SUB, marginTop:4 } }, "M\u00e1rcalas en Editar carta, con \u00abSeleccionar\u00bb en Inventario, o con \u00abMover lote a Espa\u00f1a\u00bb en Lotes."),
+      h("div",{ style:{ marginTop:10 } }, h(Btn,{ sm:true, onClick:function(){ if(props.onWizard) props.onWizard(); } }, "\u2708\uFE0F Me voy a Espa\u00f1a"))),
+    es ? h(Card,{ style:{ padding:"14px 16px", background:BGS } },
+      h("div",{ style:{ fontSize:13, fontWeight:700, marginBottom:6 } }, "Fecha de inicio en Espa\u00f1a: "+_etFmt(es)),
+      editD ? h("div",{ style:{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center" } },
+        h("input",{ type:"date", defaultValue:es, id:"cv-et-date", style:Object.assign({}, IS, { maxWidth:180 }) }),
+        h(Btn,{ sm:true, onClick:function(){ var v=(document.getElementById("cv-et-date")||{}).value; if(v){ window._cvEtapaSave({ espStart:v }); setEditD(false); } } }, "Guardar"),
+        h(Btn,{ sm:true, v:"outline", onClick:function(){ setEditD(false); } }, "Cancelar")) :
+      h("div",{ style:{ display:"flex", gap:8, flexWrap:"wrap" } },
+        h(Btn,{ sm:true, v:"outline", onClick:function(){ setEditD(true); } }, "Cambiar fecha"),
+        h(Btn,{ sm:true, v:"outline", onClick:function(){ if(window.confirm("\u00bfDeshacer el paso a Espa\u00f1a? Volver\u00e1s a la etapa Australia. Tus cartas y ventas no cambian.")){ window._cvEtapaSave({ mode:"australia", espStart:"" }); } } }, "Deshacer paso a Espa\u00f1a"))) : null);
+}
+/* ===== fin Etapas ===== */
+
 function App() {
     React.useEffect(function() {
       function onDataLoaded() {
@@ -22532,6 +22711,10 @@ function App() {
     const [tab, setTab] = useState("dashboard"), [psaSub, setPsaSub] = useState("resumen"), [sf, setSF] = useState(false), [dm, setDm] = useState("inventory"), [ec, setEc] = useState(null), [sc, setSc] = useState(null);
     window._cvSetTab = setTab;
     const [fiscalSub, setFiscalSub] = useState("fiscal");
+    const [etapa, setEtapa] = useState(_etLoad()), [showWiz, setShowWiz] = useState(false);
+    React.useEffect(function(){ function rl(){ setEtapa(_etLoad()); } window.addEventListener("cv-etapa", rl); window.addEventListener("cv10-data-loaded", rl); return function(){ window.removeEventListener("cv-etapa", rl); window.removeEventListener("cv10-data-loaded", rl); }; }, []);
+    var _etHide = etapa.mode === "australia" ? ["cardshows", "breaks", "redes", "envios"] : [];
+    React.useEffect(function(){ if (_etHide.indexOf(tab) >= 0) setTab("dashboard"); }, [etapa.mode]);
     const [csView, setCsView] = useState("vender");
     const [prefillName, setPrefillName] = useState("");
     const [prefillLotId, setPrefillLotId] = useState("");
@@ -22552,18 +22735,20 @@ function App() {
     window._cvApplyCardsRaw = function(arr){ window._cvLatestCards = arr; setCards(arr); try{ localStorage.setItem("cv10", JSON.stringify(arr)); }catch(e){} };
     window._cvApplyCards = function(arr){ var cur = window._cvLatestCards || cards; var m = _cvMergeCards(cur, arr, _cvGetTomb()); var nm = _cvMergeCards(arr, cur, _cvGetTomb()); var pick = _cvNewerThan(cur, arr) ? m : nm; window._cvLatestCards = pick; setCards(pick); try{ localStorage.setItem("cv10", JSON.stringify(pick)); }catch(e){} };
     const TABS = [["dashboard", "Dashboard"], ["inventory", "Inventario"], ["collection", "Colección"], ["fiscal", "Análisis"], ["cardshows", "🛒 Card shows"], ["breaks", "🎬 Directos"], ["redes", "📱 Redes"], ["psa", "🎴 Personales"], ["envios", "📦 Envíos"]];
+    const TABSV = TABS.filter(function(t){ return _etHide.indexOf(t[0]) < 0; });
     return (React.createElement("div", { style: { height: "100vh", background: BGS, fontFamily: "Inter,sans-serif", color: TXT, fontSize: 14, display: "flex", flexDirection: "column", overflow: "hidden" } },
         React.createElement("style", null, "@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Saira+Condensed:wght@600;700;800;900&display=swap');"),
         React.createElement("div", { id: "cv-top-bar", style: { background: "#ffffff", borderBottom: "1px solid " + BDR, position: "relative", zIndex: 300, flexShrink: 0, boxShadow: "0 2px 12px rgba(0,0,0,0.10)" } },
-            React.createElement("div", { className: "cv-tb-line", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: 3, background: "linear-gradient(to right,#004D98,#A50044)", zIndex: 1, pointerEvents: "none" } }),
+            React.createElement("div", { className: "cv-tb-line", style: { position: "absolute", left: 0, right: 0, bottom: 0, height: 3, background: (etapa.mode === "espana" ? ET_ES : ET_AU), zIndex: 1, pointerEvents: "none" } }),
             React.createElement("div", { style: { maxWidth: 1100, margin: "0 auto", padding: "0 24px", display: "flex", justifyContent: "space-between", alignItems: "center", height: 54 } },
                 React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 24 } },
                     React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } },
                         React.createElement("div", { style: { width: 30, height: 30, borderRadius: 9, padding: 2, boxSizing: "border-box", background: "linear-gradient(135deg,#004D98,#A50044)", flexShrink: 0 } }, React.createElement("img", { src: CV_LOGO, alt: "The Card Girl", style: { width: "100%", height: "100%", borderRadius: 7, objectFit: "cover", display: "block", border: "1.5px solid " + BG, boxSizing: "border-box" } })),
                         React.createElement("div", { style: { display: "flex", flexDirection: "column", lineHeight: 1, justifyContent: "center" } }, React.createElement("span", { style: { fontFamily: "'Saira Condensed',Inter,sans-serif", fontSize: 16, fontWeight: 800, letterSpacing: "0.03em", textTransform: "uppercase", color: TXT, whiteSpace: "nowrap" } }, "The Card Girl"), React.createElement("span", { style: { fontSize: 7, fontWeight: 700, letterSpacing: "0.16em", color: "#A50044", textTransform: "uppercase", whiteSpace: "nowrap", marginTop: 2 } }, "M\u00E1s que cromos")),
-                        React.createElement("span", { style: { fontSize: 10, color: "#16a34a", marginLeft: 5, fontWeight: 700, background: "#f0fdf4", padding: "1px 6px", borderRadius: 10 } }, "v331")),
-                    React.createElement("nav", { id: "cv-top-nav", style: { display: "flex", height: 54 } }, TABS.map(([k, l]) => (React.createElement("button", { key: k, onClick: () => setTab(k), style: { padding: "0 9px", height: "100%", border: "none", background: "none", borderBottom: "2px solid " + (tab === k ? BLUE : "transparent"), color: tab === k ? BLUE : SUB, fontFamily: "Inter,sans-serif", fontWeight: tab === k ? 600 : 500, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" } }, l))))),
-                React.createElement("div", { style: { display: "flex", gap: 6 } },
+                        React.createElement("span", { style: { fontSize: 10, color: "#16a34a", marginLeft: 5, fontWeight: 700, background: "#f0fdf4", padding: "1px 6px", borderRadius: 10 } }, "v332")),
+                    React.createElement("nav", { id: "cv-top-nav", style: { display: "flex", height: 54 } }, TABSV.map(([k, l]) => (React.createElement("button", { key: k, onClick: () => setTab(k), style: { padding: (TABSV.length > 6 ? "0 6px" : "0 9px"), height: "100%", border: "none", background: "none", borderBottom: "2px solid " + (tab === k ? BLUE : "transparent"), color: tab === k ? BLUE : SUB, fontFamily: "Inter,sans-serif", fontWeight: tab === k ? 600 : 500, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" } }, l))))),
+                React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center" } },
+                    React.createElement(EtapaSwitch, { etapa: etapa, compact: etapa.mode === "espana", onWizard: function(){ setShowWiz(true); } }),
                     React.createElement("button", { onClick: function(){ setTab("web"); }, title: "Mi web", "aria-label": "Mi web" + (offersBadge ? " (" + offersBadge + " nuevas)" : ""), style: { position: "relative", background: "none", border: "1.5px solid " + BDR, borderRadius: 8, cursor: "pointer", fontSize: 14, padding: "4px 10px", color: "#1D5FBF", fontWeight: 700, fontFamily: "Inter,sans-serif", whiteSpace: "nowrap" } }, "\uD83D\uDECD\uFE0F", React.createElement("span", { className: "cv-hide-mobile" }, " Mi web"), offersBadge ? React.createElement("span", { style: { position: "absolute", top: -7, right: -7, minWidth: 18, height: 18, borderRadius: 9, background: "#C6244E", color: "#fff", fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", boxSizing: "border-box" } }, offersBadge) : null),
                     React.createElement("span", { className: "cv-hide-mobile" }, React.createElement(Btn, { sm: true, onClick: () => oa(tab === "collection" ? "collection" : "inventory") }, "+ Nueva carta")),
                     React.createElement("span", { className: "cv-hide-mobile", style: { position: "relative" } },
@@ -22573,6 +22758,7 @@ function App() {
                             [["\uD83D\uDCCB","Alta masiva", function(){ setShowBulkAdd(true); }],["\uD83D\uDECD\uFE0F","Venta m\u00faltiple", function(){ setShowLot(true); }],["\u2699\uFE0F","Ajustes, nube y copias", function(){ setShowSettings(true); }],["\uD83C\uDF9B\uFE0F","Preferencias", function(){ setShowPrefs(true); }]].map(function(it, i){ return React.createElement("button", { key: i, onClick: function(){ setTopMore(false); it[2](); }, style: { display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "10px 12px", border: "none", borderTop: i === 2 ? "1px solid " + BDR : "none", background: "none", borderRadius: i === 2 ? 0 : 8, fontSize: 13.5, fontWeight: 600, color: TXT, cursor: "pointer", fontFamily: "Inter,sans-serif", textAlign: "left" } }, React.createElement("span", { style: { fontSize: 16, width: 20, textAlign: "center" } }, it[0]), it[1]); })) : null),
                     React.createElement("button", { className: "cv-only-mobile", onClick: () => setShowSettings(true), "aria-label": "Ajustes", style: { background: "none", border: "1.5px solid " + BDR, borderRadius: 8, cursor: "pointer", fontSize: 16, padding: "4px 10px", color: SUB } }, "\u2699\uFE0F"),
                     ))),
+                showWiz && React.createElement(EtapaWizard, { cards: cards, onBulk: bulkUpd, onClose: function(){ setShowWiz(false); }, onDone: function(){ setShowWiz(false); setTab("dashboard"); } }),
                 tooltip && React.createElement("div", { onClick: function(){ setTooltip(null); }, style: { position: "fixed", inset: 0, zIndex: 998 } }),
         tooltip && React.createElement("div", { style: { position: "fixed", background: "#1e293b", color: "#fff", borderRadius: 10, padding: "10px 14px", fontSize: 12, maxWidth: 220, zIndex: 999, top: tooltip.y, left: tooltip.x, lineHeight: 1.5 } }, tooltip.text),
         React.createElement("button", { onClick: function(){ var el=document.getElementById("cv-scroll"); if(el){ el.scrollTo({ top: 0, behavior: "smooth" }); } else { window.scrollTo({ top: 0, behavior: "smooth" }); } }, title: "Volver arriba", style: { position: "fixed", bottom: "calc(70px + env(safe-area-inset-bottom))", left: 16, zIndex: 90, width: 40, height: 40, borderRadius: "50%", background: BG, border: "1px solid " + BDR, color: SUB, fontSize: 18, cursor: "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.12)", opacity: 0.85, fontFamily: "Inter,sans-serif" } }, "↑"),
@@ -22926,7 +23112,7 @@ showChecklist && React.createElement("div", { style: { position: "fixed", bottom
       React.createElement("button", { onClick: function() { setShowSettings(false); }, style: { background: "none", border: "none", fontSize: 20, cursor: "pointer", color: SUB, lineHeight: 1 } }, "\u00D7")
     ),
     React.createElement("div", { style: { background: BGS, border: "1px solid " + BDR, borderRadius: 10, padding: "11px 13px", marginBottom: 18 } },
-      React.createElement("div", { style: { fontSize: 15, fontWeight: 800, color: TXT } }, "CromoVault v331"),
+      React.createElement("div", { style: { fontSize: 15, fontWeight: 800, color: TXT } }, "CromoVault v332"),
       (function(){ var t, ok=false; if(!window._currentUser){ t="\u26A0\uFE0F Sin sesi\u00F3n \u2014 los cambios NO se suben a la nube"; } else if(window._cvSyncErr){ t="\u26A0\uFE0F La \u00FAltima subida no se confirm\u00F3 \u2014 revisa tu conexi\u00F3n"; } else if(window._cvLastSync){ var s=Math.round((Date.now()-window._cvLastSync)/1000); t="\u2714 Nube sincronizada (hace "+(s<90?s+"s":Math.round(s/60)+" min")+")"; ok=true; } else { t="Nube conectada"; ok=true; } if(ok){ t += window._cvCardsV2 ? " \u00b7 cada carta guardada por separado" : (window._cvV2Err ? " \u00b7 \u26A0\uFE0F no se pudo activar el guardado por carta ("+window._cvV2Err+")" : ""); } return React.createElement("div", { style: { fontSize: 11.5, color: ok?"#0a7a55":"#c0392b", marginTop: 4, fontWeight: 600 } }, t); })()
     ),
     React.createElement("button", { onClick: function(){ setShowSettings(false); setTab("web"); }, style: { width: "100%", padding: "11px 14px", background: BGS, border: "1px solid " + BDR, borderRadius: 10, cursor: "pointer", fontSize: 13.5, color: TXT, fontFamily: "Inter,sans-serif", fontWeight: 700, textAlign: "left", marginBottom: 18 } }, "\uD83D\uDECD\uFE0F Mi web \u203A ", React.createElement("span", { style: { fontWeight: 500, color: SUB } }, "Configuraci\u00f3n, breaks, solicitudes y escaparate est\u00e1n ahora en su propio apartado")),
@@ -23115,11 +23301,11 @@ showPublicProfile && React.createElement("div", { onMouseDown: function(e) { pro
   )
 ),
         React.createElement("div", { id: "cv-scroll", style: { maxWidth: tab === "breaks" ? "none" : 1100, margin: "0 auto", padding: tab === "breaks" ? "clamp(10px, 2vw, 18px)" : "clamp(12px, 4vw, 24px)", width: "100%", boxSizing: "border-box", flex: 1, overflowY: "auto", minHeight: 0, WebkitOverflowScrolling: "touch" } },
-            tab === "dashboard" && React.createElement(DashTab, { cards: cards, onEdit: oe, onDelete: del, onSell: setSc, onDuplicate: dup, lots: lots }),
+            tab === "dashboard" && React.createElement("div", null, React.createElement(EtapaBanner, { etapa: etapa, cards: cards, onWizard: function(){ setShowWiz(true); }, onGo: function(t){ setTab(t); }, onEtapas: function(){ setFiscalSub("etapas"); setTab("fiscal"); } }), React.createElement(DashTab, { key: "dash-" + etapa.mode + "-" + (etapa.espStart || ""), cards: _etDashCards(cards, etapa), onEdit: oe, onDelete: del, onSell: setSc, onDuplicate: dup, lots: lots })),
             tab === "web" && React.createElement(MiWebPage, { offers: offers, onBulk: bulkUpd, cards: cards, badge: offersBadge, slug: publicSlug || localStorage.getItem("cv10_slug") || "" }),
             tab === "inventory" && React.createElement(InvTab, { cards: cards, onEdit: oe, onDelete: del, onSell: setSc, onDuplicate: dup, onBulk: bulkUpd, onBulkDel: bulkDel, lots: lots, onCreateCards: createCards }),
             tab === "collection" && React.createElement(ColTab, { cards: cards, onEdit: oe, onDelete: del, onDuplicate: dup, onBulk: bulkUpd, onBulkDel: bulkDel, lots: lots }),
-            tab === "fiscal" && React.createElement("div", null, React.createElement("div",{style:{display:"flex",gap:6,marginBottom:16,flexWrap:"wrap"}}, [["fiscal","\uD83D\uDCCA Fiscal / ROI"],["lotes","\uD83D\uDCE6 Lotes"],["estudio","\uD83D\uDD2C Estudio"]].map(function(o){ return React.createElement(Btn,{key:o[0],sm:true,v:(fiscalSub===o[0]?"primary":"outline"),onClick:function(){setFiscalSub(o[0]);}},o[1]); })), (fiscalSub==="estudio" ? React.createElement(EstudioTab, { cards: cards, lots: lots, setCards: setCardsSync, onOpenCard: oe }) : fiscalSub==="lotes" ? React.createElement(LotsTab, { lots: lots, saveLots: saveLots, cards: cards, setCards: setCardsSync, onEdit: oe, onAddNew: oa }) : React.createElement(AnalyticsTab, { cards: cards, onOpenCard: oe }))),
+            tab === "fiscal" && React.createElement("div", null, React.createElement("div",{style:{display:"flex",gap:6,marginBottom:16,flexWrap:"wrap"}}, [["fiscal","\uD83D\uDCCA Fiscal / ROI"],["lotes","\uD83D\uDCE6 Lotes"],["etapas","\uD83C\uDDE6\uD83C\uDDFA\uD83C\uDDEA\uD83C\uDDF8 Etapas"],["estudio","\uD83D\uDD2C Estudio"]].map(function(o){ return React.createElement(Btn,{key:o[0],sm:true,v:(fiscalSub===o[0]?"primary":"outline"),onClick:function(){setFiscalSub(o[0]);}},o[1]); })), (fiscalSub==="etapas" ? React.createElement(EtapasTab, { cards: cards, etapa: etapa, onWizard: function(){ setShowWiz(true); } }) : fiscalSub==="estudio" ? React.createElement(EstudioTab, { cards: cards, lots: lots, setCards: setCardsSync, onOpenCard: oe }) : fiscalSub==="lotes" ? React.createElement(LotsTab, { lots: lots, saveLots: saveLots, cards: cards, setCards: setCardsSync, onEdit: oe, onAddNew: oa }) : React.createElement(AnalyticsTab, { cards: cards, onOpenCard: oe }))),
             tab === "cardshows" && React.createElement("div", null, React.createElement("div",{style:{display:"flex",gap:6,marginBottom:16,flexWrap:"wrap"}}, [["vender","\uD83D\uDED2 Vender"],["prep","\uD83E\uDDF0 Preparar"]].map(function(o){ return React.createElement(Btn,{key:o[0],sm:true,v:(csView===o[0]?"primary":"outline"),onClick:function(){setCsView(o[0]);}},o[1]); })), (csView==="prep" ? React.createElement(CardShowPrep, { cards: cards, setCards: setCardsSync, onOpenCard: oe }) : React.createElement(CardshowPOS, { cards: cards, setCards: setCardsSync, onOpenCard: oe }))),
             tab === "breaks" && React.createElement(DirectosTab, { breaks: breaks, saveBreaks: saveBreaks, cards: cards, setCards: setCardsSync, lots: lots, saveLots: saveLots, directos: directos, saveDirectos: saveDirectos, geek: geek, saveGeek: saveGeek, onEdit: oe }),
             
@@ -23174,20 +23360,20 @@ showPublicProfile && React.createElement("div", { onMouseDown: function(e) { pro
         showMore ? React.createElement("div", { onClick: function(){ setShowMore(false); }, style: { position: "fixed", left: 0, top: 0, right: 0, bottom: 0, background: "rgba(0,0,0,.4)", zIndex: 1100 } },
             React.createElement("div", { id: "cv-more-sheet", onClick: function(e){ e.stopPropagation(); }, style: { position: "absolute", left: 0, right: 0, bottom: 0, background: BG, borderRadius: "18px 18px 0 0", padding: "8px 18px calc(18px + env(safe-area-inset-bottom))", boxShadow: "0 -10px 30px rgba(0,0,0,.15)" } },
                 React.createElement("div", { style: { width: 38, height: 4, borderRadius: 2, background: BDR, margin: "4px auto 10px" } }),
-                [["envios","\uD83D\uDCE6","Env\u00edos y clientes"],["psa","\uD83C\uDFB4","Personales"],["fiscal","\uD83D\uDCCA","An\u00e1lisis y lotes"],["redes","\uD83D\uDCF1","Redes"]].map(function(it){ return React.createElement("button", { key: it[0], className: "cv-more-item" + (tab === it[0] ? " on" : ""), onClick: function(){ setTab(it[0]); setShowMore(false); try{ window.scrollTo(0,0); }catch(e){} } }, React.createElement("span", { style: { fontSize: 20, width: 26, textAlign: "center" } }, it[1]), it[2]); }),
+                [["envios","\uD83D\uDCE6","Env\u00edos y clientes"],["psa","\uD83C\uDFB4","Personales"],["fiscal","\uD83D\uDCCA","An\u00e1lisis y lotes"],["redes","\uD83D\uDCF1","Redes"]].filter(function(it){ return _etHide.indexOf(it[0]) < 0 && !(etapa.mode === "australia" && it[0] === "fiscal"); }).map(function(it){ return React.createElement("button", { key: it[0], className: "cv-more-item" + (tab === it[0] ? " on" : ""), onClick: function(){ setTab(it[0]); setShowMore(false); try{ window.scrollTo(0,0); }catch(e){} } }, React.createElement("span", { style: { fontSize: 20, width: 26, textAlign: "center" } }, it[1]), it[2]); }),
                 React.createElement("button", { className: "cv-more-item", onClick: function(){ setShowMore(false); setShowBulkAdd(true); } }, React.createElement("span", { style: { fontSize: 20, width: 26, textAlign: "center" } }, "\uD83D\uDCCB"), "Alta masiva"),
                 React.createElement("button", { className: "cv-more-item", onClick: function(){ setShowMore(false); setShowLot(true); } }, React.createElement("span", { style: { fontSize: 20, width: 26, textAlign: "center" } }, "\uD83D\uDECD\uFE0F"), "Venta m\u00faltiple"),
                 React.createElement("button", { className: "cv-more-item", onClick: function(){ setShowMore(false); setShowSettings(true); } }, React.createElement("span", { style: { fontSize: 20, width: 26, textAlign: "center" } }, "\u2699\uFE0F"), "Ajustes, nube y copias"),
                 React.createElement("button", { className: "cv-more-item", style: { borderBottom: "none" }, onClick: function(){ setShowMore(false); setShowPrefs(true); } }, React.createElement("span", { style: { fontSize: 20, width: 26, textAlign: "center" } }, "\uD83C\uDF9B\uFE0F"), "Preferencias"))) : null,
         React.createElement("div", { id: "cv-bottom-nav" },
             React.createElement("div", { id: "cv-bottom-nav-inner" },
-                [["dashboard","\uD83C\uDFE0","Inicio"],["inventory","\uD83D\uDCE6","Inventario"],["collection","\u2B50","Colecci\u00f3n"],["cardshows","\uD83D\uDED2","Card shows"],["breaks","\uD83C\uDFAC","Directos"]].map(function(item) {
+                (etapa.mode === "australia" ? [["dashboard","\uD83C\uDFE0","Inicio"],["inventory","\uD83D\uDCE6","Inventario"],["collection","\u2B50","Colecci\u00f3n"],["fiscal","\uD83D\uDCCA","An\u00e1lisis"]] : [["dashboard","\uD83C\uDFE0","Inicio"],["inventory","\uD83D\uDCE6","Inventario"],["collection","\u2B50","Colecci\u00f3n"],["cardshows","\uD83D\uDED2","Card shows"],["breaks","\uD83C\uDFAC","Directos"]]).map(function(item) {
                     return React.createElement("button", { key: item[0], className: (tab === item[0] && !showMore) ? "active" : "", onClick: function() { setShowMore(false); setTab(item[0]); } },
                         React.createElement("span", { className: "icon" }, item[1]),
                         React.createElement("span", { className: "label" }, item[2]));
-                }).concat([React.createElement("button", { key: "more", className: (showMore || ["envios","psa","fiscal","redes"].indexOf(tab) >= 0) ? "active" : "", onClick: function(){ setShowMore(!showMore); } },
+                }).concat([React.createElement("button", { key: "more", className: (showMore || (etapa.mode === "australia" ? ["psa"] : ["envios","psa","fiscal","redes"]).indexOf(tab) >= 0) ? "active" : "", onClick: function(){ setShowMore(!showMore); } },
                     React.createElement("span", { className: "icon" }, "\u2630"),
-                    React.createElement("span", { className: "label" }, ["envios","psa","fiscal","redes"].indexOf(tab) >= 0 ? ({envios:"Env\u00edos",psa:"Personales",fiscal:"An\u00e1lisis",redes:"Redes"})[tab] : "M\u00e1s"))])))));
+                    React.createElement("span", { className: "label" }, (etapa.mode === "australia" ? ["psa"] : ["envios","psa","fiscal","redes"]).indexOf(tab) >= 0 ? ({envios:"Env\u00edos",psa:"Personales",fiscal:"An\u00e1lisis",redes:"Redes"})[tab] : "M\u00e1s"))])))));
 }
 
 window._mountApp = function() {
@@ -25378,6 +25564,7 @@ function initFirebase() {
             if (rd.aperturas) window._cvCS('cv10_aperturas', JSON.stringify(rd.aperturas));
             if (rd.breakPart) window._cvCS('cv10_break_part', JSON.stringify(rd.breakPart));
             if (rd.enviosData && window._cvEnvIncoming) window._cvEnvIncoming(rd.enviosData);
+            if (rd.etapaData && window._cvEtapaIncoming) window._cvEtapaIncoming(rd.etapaData);
           } catch(e){}
           window.dispatchEvent(new Event('cv10-data-loaded'));
           if (_localNewer) { window._cvDirty = true; try{ window._saveToFirestore({ cards: JSON.parse(localStorage.getItem('cv10')||'[]') }); }catch(e){} }
@@ -25466,6 +25653,7 @@ function initFirebase() {
               if (d.breakPart) window._cvCS('cv10_break_part', JSON.stringify(d.breakPart));
               if (d.cardshows) window._cvCS('cv10_cardshows', JSON.stringify(d.cardshows));
               if (d.enviosData && window._cvEnvIncoming) window._cvEnvIncoming(d.enviosData);
+              if (d.etapaData && window._cvEtapaIncoming) window._cvEtapaIncoming(d.etapaData);
               if (d.locs) localStorage.setItem('cv10_locs', d.locs);
               if (d.minRoi) localStorage.setItem('cv10_minroi', String(d.minRoi));
               if (d.publicSlug) { localStorage.setItem('cv10_slug', d.publicSlug); window._currentSlug = d.publicSlug; }
@@ -25522,6 +25710,7 @@ function initFirebase() {
                   if (rd.aperturas) window._cvCS('cv10_aperturas', JSON.stringify(rd.aperturas));
                   if (rd.breakPart) window._cvCS('cv10_break_part', JSON.stringify(rd.breakPart));
                   if (rd.enviosData && window._cvEnvIncoming) window._cvEnvIncoming(rd.enviosData);
+                  if (rd.etapaData && window._cvEtapaIncoming) window._cvEtapaIncoming(rd.etapaData);
                 } catch(e){}
                 window.dispatchEvent(new Event('cv10-data-loaded'));
               }, function(e){});
