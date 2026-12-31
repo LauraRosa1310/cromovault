@@ -17366,13 +17366,15 @@ function euk(n){n=+(n||0);var s=getCurrencySymbol();return n>=1000?s+(n/1000).to
 function pc(s, b) { return b ? ((s - b) / b * 100) : 0; }
 function sg(n) { return n >= 0 ? "+" : ""; }
 function cl(n) { return n >= 0 ? GREEN : RED; }
-function np(c) { return (c.sellPrice || 0) * (c.quantity || 1) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0) - (c.buyPrice || 0) * (c.quantity || 1); }
+function _cvExtra(c) { var t = 0; ((c && c.camino) || []).forEach(function(e){ t += parseFloat(e && e.coste) || 0; }); return Math.round(t * 100) / 100; }
+window._cvExtra = _cvExtra;
+function np(c) { return (c.sellPrice || 0) * (c.quantity || 1) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0) - (c.buyPrice || 0) * (c.quantity || 1) - _cvExtra(c); }
 function dlBalancePDF(list, titulo, subtitulo, fname){ var J=window.jspdf&&window.jspdf.jsPDF; if(!J){ if(window._cvToast) window._cvToast("Cargando PDF, prueba de nuevo",{icon:"\u23F3"}); return; }
   list=list||[]; var sold=list.filter(function(c){return c.status==="sold";}); var hold=list.filter(function(c){return c.status!=="sold";});
-  var invested=list.reduce(function(a,c){return a+(c.buyPrice||0)*(c.quantity||1);},0);
+  var invested=list.reduce(function(a,c){return a+((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c));},0);
   var recovered=sold.reduce(function(a,c){return a+(c.sellPrice||0)*(c.quantity||1)*(1-(c.platformFee||0)/100)-(c.shippingCost||0);},0);
   var realized=sold.reduce(function(a,c){return a+np(c);},0);
-  var inPortfolio=hold.reduce(function(a,c){return a+(c.buyPrice||0)*(c.quantity||1);},0);
+  var inPortfolio=hold.reduce(function(a,c){return a+((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c));},0);
   var inPortVal=hold.reduce(function(a,c){return a+((c.marketPrice||c.targetPrice||c.buyPrice||0)*(c.quantity||1));},0);
   var balance=recovered+inPortVal-invested; var roi=invested?((realized/invested)*100):0;
   var apN=list.filter(function(c){return c.apartado;}).length;
@@ -17384,7 +17386,7 @@ function dlBalancePDF(list, titulo, subtitulo, fname){ var J=window.jspdf&&windo
   pdf.setFontSize(11);kpis.forEach(function(k){pdf.setTextColor(120);pdf.text(String(k[0]),M,y);pdf.setTextColor(20);pdf.text(String(k[1]),M+210,y);y+=17;});y+=14;
   pdf.setFont("helvetica","bold");pdf.setFontSize(12);pdf.text("Detalle de cartas",M,y);y+=16;
   pdf.setFontSize(9);pdf.setTextColor(120);pdf.text("Carta",M,y);pdf.text("Compra",M+250,y);pdf.text("Venta",M+320,y);pdf.text("Estado",M+390,y);y+=5;pdf.setDrawColor(210);pdf.line(M,y,W-M,y);y+=13;
-  list.slice().sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""));}).forEach(function(c){ if(y>Hh-46){pdf.addPage();y=54;} var nm=String(c.name||"");if(nm.length>40)nm=nm.slice(0,39)+".";pdf.setTextColor(30);pdf.setFontSize(9);pdf.text(nm+(c.apartado?"  [apartado]":""),M,y);pdf.text(euk((c.buyPrice||0)*(c.quantity||1)),M+250,y);pdf.text((c.sellPrice||0)>0?euk((c.sellPrice||0)*(c.quantity||1)):"-",M+320,y);pdf.text(c.status==="sold"?"Vendida":(c.status==="listed"?"En venta":"En cartera"),M+390,y);y+=14;});
+  list.slice().sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""));}).forEach(function(c){ if(y>Hh-46){pdf.addPage();y=54;} var nm=String(c.name||"");if(nm.length>40)nm=nm.slice(0,39)+".";pdf.setTextColor(30);pdf.setFontSize(9);pdf.text(nm+(c.apartado?"  [apartado]":""),M,y);pdf.text(euk(((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c))),M+250,y);pdf.text((c.sellPrice||0)>0?euk((c.sellPrice||0)*(c.quantity||1)):"-",M+320,y);pdf.text(c.status==="sold"?"Vendida":(c.status==="listed"?"En venta":"En cartera"),M+390,y);y+=14;});
   _dlDoc(pdf.output("blob"),(fname||"balance")+".pdf"); if(window._cvToast) window._cvToast("PDF descargado"); }
 function dlEstudioPDF(opts){ var J=window.jspdf&&window.jspdf.jsPDF; if(!J){ if(window._cvToast) window._cvToast("Cargando PDF, prueba de nuevo",{icon:"\u23F3"}); return; }
   opts=opts||{}; var kpis=opts.kpis||[], rows=opts.rows||[];
@@ -17405,7 +17407,7 @@ function apyCalc(c) {
     const d = (new Date(c.sellDate) - new Date(c.buyDate)) / 86400000;
     if (d <= 0)
         return null;
-    const base = (c.buyPrice || 0) * (c.quantity || 1);
+    const base = ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c));
     if (!base)
         return null;
     const r = pc((c.sellPrice || 0) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), base);
@@ -17460,10 +17462,10 @@ function ulJSON(sc, si) {
 }
 function dlPDF(cards) {
     const inv = cards.filter(c => c.mode === "inventory"), sold = inv.filter(c => c.status === "sold"), hold = inv.filter(c => c.status !== "sold");
-    const ti = inv.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0), tr = sold.reduce((a, c) => a + np(c), 0), ri = ti ? pc(ti + tr, ti) : 0;
-    const sr = sold.map(c => { const bp = (c.buyPrice || 0) * (c.quantity || 1), sp = (c.sellPrice || 0) * (c.quantity || 1), f = sp * ((c.platformFee || 0) / 100), sh = c.shippingCost || 0, n = sp - f - sh - bp, r = pc(sp - f - sh, bp); return `<tr><td>${c.name}</td><td align=right>€${bp.toFixed(2)}</td><td align=right>€${sp.toFixed(2)}</td><td align=right>-€${(f + sh).toFixed(2)}</td><td align=right style="color:${n >= 0 ? "green" : "red"}">${n >= 0 ? "+" : ""}€${n.toFixed(2)}</td><td align=right style="color:${r >= 0 ? "green" : "red"}">${r >= 0 ? "+" : ""}${r.toFixed(1)}%</td></tr>`; }).join("");
-    const hr = hold.map(c => `<tr><td>${c.name}${c.isFavorite ? " ⭐" : ""}</td><td>${CATS[c.category] || c.category}</td><td>${c.rarity}</td><td align=right>€${((c.buyPrice || 0) * (c.quantity || 1)).toFixed(2)}</td></tr>`).join("");
-    const tB = sold.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0), tS = sold.reduce((a, c) => a + (c.sellPrice || 0) * (c.quantity || 1), 0), tF = sold.reduce((a, c) => a + (c.sellPrice || 0) * (c.quantity || 1) * ((c.platformFee || 0) / 100) + (c.shippingCost || 0), 0), tN = tS - tF - tB;
+    const ti = inv.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0), tr = sold.reduce((a, c) => a + np(c), 0), ri = ti ? pc(ti + tr, ti) : 0;
+    const sr = sold.map(c => { const bp = ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), sp = (c.sellPrice || 0) * (c.quantity || 1), f = sp * ((c.platformFee || 0) / 100), sh = c.shippingCost || 0, n = sp - f - sh - bp, r = pc(sp - f - sh, bp); return `<tr><td>${c.name}</td><td align=right>€${bp.toFixed(2)}</td><td align=right>€${sp.toFixed(2)}</td><td align=right>-€${(f + sh).toFixed(2)}</td><td align=right style="color:${n >= 0 ? "green" : "red"}">${n >= 0 ? "+" : ""}€${n.toFixed(2)}</td><td align=right style="color:${r >= 0 ? "green" : "red"}">${r >= 0 ? "+" : ""}${r.toFixed(1)}%</td></tr>`; }).join("");
+    const hr = hold.map(c => `<tr><td>${c.name}${c.isFavorite ? " ⭐" : ""}</td><td>${CATS[c.category] || c.category}</td><td>${c.rarity}</td><td align=right>€${(((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c))).toFixed(2)}</td></tr>`).join("");
+    const tB = sold.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0), tS = sold.reduce((a, c) => a + (c.sellPrice || 0) * (c.quantity || 1), 0), tF = sold.reduce((a, c) => a + (c.sellPrice || 0) * (c.quantity || 1) * ((c.platformFee || 0) / 100) + (c.shippingCost || 0), 0), tN = tS - tF - tB;
     const html = `<!DOCTYPE html><html><head><meta charset=utf-8><title>CromoVault</title><style>body{font-family:sans-serif;padding:24px;font-size:12px}.k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}.ki{border:1px solid #e8eaed;border-radius:6px;padding:10px}.kl{font-size:10px;color:#6b7280}.kv{font-size:18px;font-weight:700}h2{font-size:12px;font-weight:600;margin:14px 0 6px;border-bottom:1px solid #e8eaed;padding-bottom:4px}table{width:100%;border-collapse:collapse}th{padding:5px 7px;text-align:left;font-size:10px;font-weight:600;color:#6b7280;border-bottom:1px solid #e8eaed}td{padding:6px 7px;border-bottom:1px solid #f3f4f6}.tot{font-weight:700;background:#f7f8fa}</style></head><body>
   <h1 style="font-size:18px;margin-bottom:4px">CromoVault</h1><p style="color:#6b7280;margin-bottom:16px">${new Date().toLocaleDateString("es-ES", { day: "2-digit", month: "long", year: "numeric" })}</p>
   <div class=k><div class=ki><div class=kl>INVERTIDO</div><div class=kv>€${ti.toFixed(2)}</div></div><div class=ki><div class=kl>P&L</div><div class=kv style="color:${tr >= 0 ? "green" : "red"}">${tr >= 0 ? "+" : ""}€${tr.toFixed(2)}</div></div><div class=ki><div class=kl>ROI</div><div class=kv style="color:${ri >= 0 ? "green" : "red"}">${ri >= 0 ? "+" : ""}${ri.toFixed(1)}%</div></div><div class=ki><div class=kl>EN CARTERA</div><div class=kv>${hold.length}</div></div></div>
@@ -17645,6 +17647,30 @@ function SellModal({ card, onSave, onClose }) {
                 "📋 Copiar mensaje para el comprador"),
                 React.createElement(Btn, { v: "success", full: true, onClick: confirm, disabled: !pr }, pr ? ("\u2713 Vendida por " + eu(parseFloat(pr) * sellQty)) : "Pon el precio")))));
 }
+function CvGastos(p){ var h = React.createElement, f = p.f, sf = p.sf;
+  var _o = useState(false), open = _o[0], setOpen = _o[1];
+  var _t = useState("psa"), tipo = _t[0], setTipo = _t[1];
+  var _c = useState(""), co = _c[0], setCo = _c[1];
+  var _d = useState(new Date().toISOString().slice(0,10)), fe = _d[0], setFe = _d[1];
+  var cam = Array.isArray(f.camino) ? f.camino : [];
+  var rows = cam.map(function(e, ix){ return { e: e, ix: ix }; }).filter(function(r){ return (parseFloat(r.e && r.e.coste) || 0) > 0; });
+  var tot = _cvExtra(f);
+  var TL = { psa: "Gradeo (PSA)", envio: "Env\u00edo", aduanas: "Aduanas", otro: "Otro gasto" };
+  function add(){ var v = parseFloat(String(co).replace(",", ".")) || 0; if (!v) return; var e = tipo === "psa" ? { k: "psa", f: fe, t: "Enviada a PSA", d: "Gradeo y env\u00edo", coste: v } : { k: "gasto", f: fe, t: TL[tipo], d: "Gasto a\u00f1adido", coste: v }; sf("camino", cam.concat([e])); setCo(""); }
+  function del(ix){ sf("camino", cam.filter(function(_, k){ return k !== ix; })); }
+  var IB = { padding: "8px 10px", border: "1px solid " + BDR, borderRadius: 8, fontSize: 13, fontFamily: "Inter,sans-serif", background: BG, color: TXT, minWidth: 0 };
+  if (!open) return h("button", { type: "button", onClick: function(){ setOpen(true); }, style: { width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 12, padding: "10px 12px", borderRadius: 10, border: "1.5px dashed " + (tot ? "#A50044" : BDR), background: tot ? "rgba(165,0,68,0.05)" : BGS, color: TXT, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "Inter,sans-serif" } }, h("span", null, "\uD83D\uDCB8 Gastos extra (PSA, env\u00edos\u2026)"), h("span", { style: { color: tot ? "#A50044" : MUT, fontWeight: 800 } }, tot ? eu(tot) : "A\u00f1adir \u203A"));
+  return h("div", { style: { marginBottom: 12, padding: "12px", borderRadius: 10, border: "1px solid " + BDR, background: BGS } },
+    h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 } }, h("div", { style: { fontSize: 13, fontWeight: 800 } }, "\uD83D\uDCB8 Gastos extra de esta carta"), h("button", { type: "button", onClick: function(){ setOpen(false); }, style: { border: "none", background: "none", color: MUT, cursor: "pointer", fontSize: 14 } }, "\u2715")),
+    h("div", { style: { fontSize: 11.5, color: SUB, marginBottom: 8 } }, "Se suman al coste de la carta y se descuentan de la ganancia. Tambi\u00e9n en Card Girl Studio."),
+    rows.length ? rows.map(function(r){ return h("div", { key: r.ix, style: { display: "flex", alignItems: "center", gap: 8, padding: "6px 0", borderTop: "1px solid " + BDR, fontSize: 13 } }, h("span", { style: { color: SUB, fontSize: 11.5, minWidth: 70 } }, r.e.f || ""), h("span", { style: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, r.e.t || "Gasto"), h("b", null, eu(parseFloat(r.e.coste) || 0)), h("button", { type: "button", onClick: function(){ del(r.ix); }, "aria-label": "Quitar gasto", style: { border: "none", background: "none", color: MUT, cursor: "pointer", fontSize: 13 } }, "\u2715")); }) : h("div", { style: { fontSize: 12, color: MUT, padding: "4px 0 8px" } }, "Sin gastos extra todav\u00eda."),
+    rows.length ? h("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 800, padding: "6px 0", borderTop: "1px solid " + BDR } }, h("span", null, "Total gastos"), h("span", { style: { color: "#A50044" } }, eu(tot))) : null,
+    h("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 } },
+      h("select", { value: tipo, onChange: function(e){ setTipo(e.target.value); }, "aria-label": "Tipo de gasto", style: Object.assign({}, IB, { flex: "1 1 120px" }) }, Object.keys(TL).map(function(k){ return h("option", { key: k, value: k }, TL[k]); })),
+      h("input", { value: co, onChange: function(e){ setCo(e.target.value); }, inputMode: "decimal", placeholder: "\u20AC", "aria-label": "Importe", style: Object.assign({}, IB, { width: 80, flex: "0 0 80px" }) }),
+      h("input", { type: "date", value: fe, onChange: function(e){ setFe(e.target.value); }, "aria-label": "Fecha", style: Object.assign({}, IB, { flex: "1 1 130px" }) }),
+      h("button", { type: "button", onClick: add, style: { padding: "8px 14px", borderRadius: 8, border: "none", background: "#A50044", color: "#fff", fontWeight: 800, fontSize: 13, cursor: "pointer", fontFamily: "Inter,sans-serif" } }, "A\u00f1adir")));
+}
 function CardForm({ onSave, onClose, editCard, defMode, lots, saveLots, cards, prefillName, prefillLotId }) {
     useEscClose(true, onClose);
     const [histOpen, setHistOpen] = useState(false), [hist, setHist] = useState(null);
@@ -17680,7 +17706,7 @@ function CardForm({ onSave, onClose, editCard, defMode, lots, saveLots, cards, p
     var _names=[],_series=[],_sn={},_ss={}; _allc.forEach(function(c){ var n=(c.name||"").trim(); if(n&&!_sn[n.toLowerCase()]){_sn[n.toLowerCase()]=1;_names.push(n);} var se=(c.series||"").trim(); if(se&&!_ss[se.toLowerCase()]){_ss[se.toLowerCase()]=1;_series.push(se);} });
     function commitCard(){ if(!f.name.trim()) return false; var ff=Object.assign({},f); delete ff._lotSearch; var base=Object.assign({},ff,{ id: uid(), buyPrice: parseFloat(f.buyPrice)||0, sellPrice: parseFloat(f.sellPrice)||0, platformFee: parseFloat(f.platformFee)||0, shippingCost: parseFloat(f.shippingCost)||0, targetPrice: parseFloat(f.targetPrice)||0, images: imgs }); if(base.status==="listed" && !base.listingDate) base.listingDate=base.buyDate; onSave(base); try{ localStorage.setItem("cv10_lastcat",f.category||""); localStorage.setItem("cv10_lastplat",f.platform||""); localStorage.setItem("cv10_lastloc",f.location||""); localStorage.setItem("cv10_lastlot",f.lotId||""); localStorage.setItem("cv10_lastbuy",f.buyDate||""); localStorage.setItem("cv10_lastdest",f.destino||"directa"); }catch(e){} return true; }
     function addAnother(){ if(commitCard()){ setF(Object.assign({}, blank, { mode:f.mode, category:f.category, series:f.series, platform:f.platform, location:f.location, buyDate:f.buyDate, rarity:f.rarity, condition:f.condition, lotId:f.lotId, destino:f.destino, status:f.status, league:f.league, team:f.team, brand:f.brand })); setImgs([]); if(window._cvToast) window._cvToast("Guardada \u00b7 siguiente con el mismo lote y fecha"); } }
-    const tB = (parseFloat(f.buyPrice) || 0) * (f.quantity || 1), tS = (parseFloat(f.sellPrice) || 0) * (f.quantity || 1), fA = tS * ((parseFloat(f.platformFee) || 0) / 100), sA = parseFloat(f.shippingCost) || 0, ns = tS - fA - sA - tB;
+    const tB = (parseFloat(f.buyPrice) || 0) * (f.quantity || 1), tS = (parseFloat(f.sellPrice) || 0) * (f.quantity || 1), fA = tS * ((parseFloat(f.platformFee) || 0) / 100), sA = parseFloat(f.shippingCost) || 0, ns = tS - fA - sA - tB - _cvExtra(f);
     const tabs = [["info", "Info"]];
     return (React.createElement("div", { className: "cv-form-ov", style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, overflowY: "auto" } },
         React.createElement("div", { className: "cv-form", ref: _rootRef, style: { background: BG, borderRadius: 16, width: "100%", maxWidth: 480, maxHeight: "94vh", overflowY: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.18)", border: "1px solid " + BDR } },
@@ -17813,7 +17839,7 @@ function CardForm({ onSave, onClose, editCard, defMode, lots, saveLots, cards, p
                             React.createElement("input", { type: "number", min: "1", value: f.quantity, onChange: e => sf("quantity", +e.target.value), style: IS })),
                         React.createElement("div", { style: { minWidth: 0 } },
                             React.createElement("label", { style: LS }, "Fecha compra"),
-                            React.createElement("input", { type: "date", value: f.buyDate, onChange: e => sf("buyDate", e.target.value), style: IS }))),
+                            React.createElement("input", { type: "date", value: f.buyDate, onChange: e => sf("buyDate", e.target.value), style: IS }))), React.createElement(CvGastos, { f: f, sf: sf }),
                     
                     false,
                     tB > 0 && React.createElement("div", { style: { background: BGS, borderRadius: 8, padding: "9px 12px", fontSize: 13 } },
@@ -17906,7 +17932,7 @@ function CardRow({ card, onEdit, onDelete, onSell, onDuplicate, showPnl, onSetDe
     var _a, _b;
     const [open, setOpen] = useState(false), [lst, setLst] = useState(false);
     const isSold = card.status === "sold", isListed = card.status === "listed";
-    const cost = (card.buyPrice || 0) * (card.quantity || 1), n = isSold ? np(card) : 0, r = isSold ? pc((card.sellPrice || 0) * (1 - (card.platformFee || 0) / 100) - (card.shippingCost || 0), cost) : 0;
+    const cost = ((card.buyPrice || 0) * (card.quantity || 1) + _cvExtra(card)), n = isSold ? np(card) : 0, r = isSold ? pc((card.sellPrice || 0) * (1 - (card.platformFee || 0) / 100) - (card.shippingCost || 0), cost) : 0;
     const ap = isSold ? apyCalc(card) : null, tt = card.targetPrice > 0 && !isSold ? card.targetPrice - (card.buyPrice || 0) : null;
     const daysListed = isListed && card.listingDate ? daysSince(card.listingDate) : null;
     const alert30 = daysListed !== null && daysListed >= 30;
@@ -18082,8 +18108,8 @@ function DashResumen(p){ var h=React.createElement;
   function dd(f){ if(!f) return "mes"; var d=parseInt(f.slice(8,10),10); return (isNaN(d)?"":d+" ")+MN[parseInt(f.slice(5,7),10)-1].slice(0,3); }
   var btn={width:34,height:34,borderRadius:17,border:"1px solid "+BDR,background:BGS,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"Inter,sans-serif",color:TXT};
   var bought=(p.cards||[]).filter(function(c){ return _cvDashCard(c) && (c.buyDate||"").slice(0,7)===m && (!p.lot || c.lotId===p.lot); });
-  var gast=bought.reduce(function(a,c){ return a+(c.buyPrice||0)*(c.quantity||1); },0);
-  var pend=bought.filter(function(c){ return c.status!=="sold"; }); var pendCost=pend.reduce(function(a,c){ return a+(c.buyPrice||0)*(c.quantity||1); },0);
+  var gast=bought.reduce(function(a,c){ return a+((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); },0);
+  var pend=bought.filter(function(c){ return c.status!=="sold"; }); var pendCost=pend.reduce(function(a,c){ return a+((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); },0);
   var costSold=s.r-s.b; var caja=s.r-gast; var nSoldM=inv.filter(function(c){ return (c.sellDate||"").slice(0,7)===m; }).length;
   function mini(label,val,color,l1,l2){ return h("div",{style:{background:BGS,border:"1px solid "+BDR,borderRadius:10,padding:"9px 10px",minWidth:0}}, h("div",{style:{fontSize:10,color:SUB,lineHeight:1.25}},label), h("div",{style:{fontSize:15,fontWeight:700,color:color||TXT,marginTop:3,whiteSpace:"nowrap"}},val), h("div",{style:{fontSize:10,color:MUT,marginTop:3,lineHeight:1.35}},l1), l2?h("div",{style:{fontSize:10,color:MUT,lineHeight:1.35}},l2):null); }
   var moneyRow = h("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8,marginBottom:10}},
@@ -18112,7 +18138,7 @@ function DashLotes(p){ var h=React.createElement; var lots=p.lots||[]; var cards
   var rows=lots.filter(function(l){ return !p.lot || l.id===p.lot; }).map(function(l){
     var lc=cards.filter(function(c){ return c.lotId===l.id; });
     if(!lc.length) return null;
-    var cost=lc.reduce(function(a,c){ return a+(c.buyPrice||0)*(c.quantity||1); },0)+(parseFloat(l.shipping)||0)+(parseFloat(l.customs)||0);
+    var cost=lc.reduce(function(a,c){ return a+((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); },0)+(parseFloat(l.shipping)||0)+(parseFloat(l.customs)||0);
     var sold=lc.filter(function(c){ return c.mode!=="collection" && c.status==="sold"; });
     var cob=sold.reduce(function(a,c){ return a+_dbNet(c); },0);
     var left=lc.filter(function(c){ return c.mode==="inventory" && c.status!=="sold"; });
@@ -18177,12 +18203,12 @@ function DashTab({ cards, onEdit, onDelete, onSell, onDuplicate, lots }) {
     function _inScope(c){ if(pLot && c.lotId!==pLot) return false; return _dbPerMatch(c.buyDate||"", pPer); }
     const _periodCards = inv.filter(_inScope);
     const apartadoCards = _periodCards.filter(c=>c.apartado);
-    const apartadoVal = apartadoCards.reduce((a,c)=>a+(c.buyPrice||0)*(c.quantity||1),0);
+    const apartadoVal = apartadoCards.reduce((a,c)=>a+((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)),0);
     const cohort = _periodCards;
     const sold = cohort.filter(c => c.status === "sold"), hold = cohort.filter(c => c.status !== "sold"), listed = cohort.filter(c => c.status === "listed");
-    const invested = cohort.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0);
+    const invested = cohort.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0);
     const recovered = sold.reduce((a, c) => a + (c.sellPrice || 0) * (c.quantity || 1) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), 0);
-    const inPortfolio = hold.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0);
+    const inPortfolio = hold.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0);
     const realized = sold.reduce((a, c) => a + np(c), 0);
     const inPortfolioVal = hold.reduce((a, c) => a + ((c.marketPrice || c.targetPrice || c.buyPrice || 0) * (c.quantity || 1)), 0);
     const balance = recovered + inPortfolioVal - invested;
@@ -18192,7 +18218,7 @@ function DashTab({ cards, onEdit, onDelete, onSell, onDuplicate, lots }) {
         monthly[k] = { month: k, pnl: 0 }; monthly[k].pnl += np(c); });
     const allChartData = Object.values(monthly).sort((a, b) => a.month.localeCompare(b.month));
     const chartData = chartRange === "todo" ? allChartData : chartRange === "12m" ? allChartData.slice(-12) : chartRange === "6m" ? allChartData.slice(-6) : allChartData.slice(-3);
-    const topSold = sold.map(c => ({ name: c.name, pnl: np(c), r: pc((c.sellPrice || 0) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), (c.buyPrice || 0) * (c.quantity || 1)) })).sort((a, b) => b.pnl - a.pnl).slice(0, 4);
+    const topSold = sold.map(c => ({ name: c.name, pnl: np(c), r: pc((c.sellPrice || 0) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c))) })).sort((a, b) => b.pnl - a.pnl).slice(0, 4);
     const favs = cards.filter(c => c.isFavorite).slice(0, 4);
     const recent = inv.slice().sort((a, b) => (b.buyDate || "").localeCompare(a.buyDate || "")).slice(0, 5);
 
@@ -18292,7 +18318,7 @@ function DashTab({ cards, onEdit, onDelete, onSell, onDuplicate, lots }) {
         Object.entries(CATS).some(([k]) => cohort.some(c => c.category === k)) && (React.createElement(Card, { style: { marginBottom: 20, padding: "14px 18px" } },
             React.createElement(SL, { style: { marginBottom: 8 } }, ["ROI por categor\u00EDa ", _dbTag(_scope)]),
             React.createElement("div", { style: { display: "flex", gap: 6 } }, Object.entries(CATS).map(([k, label]) => { const ci = cohort.filter(c => c.category === k); if (!ci.length)
-                return null; const cc = ci.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0), cp = ci.filter(c => c.status === "sold").reduce((a, c) => a + np(c), 0), cr = cc ? pc(cc + cp, cc) : 0; return (React.createElement("div", { key: k, style: { background: BGS, borderRadius: 8, padding: "7px 12px", border: "1px solid " + BDR, display: "flex", alignItems: "center", gap: 8 } },
+                return null; const cc = ci.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0), cp = ci.filter(c => c.status === "sold").reduce((a, c) => a + np(c), 0), cr = cc ? pc(cc + cp, cc) : 0; return (React.createElement("div", { key: k, style: { background: BGS, borderRadius: 8, padding: "7px 12px", border: "1px solid " + BDR, display: "flex", alignItems: "center", gap: 8 } },
                 React.createElement("span", { style: { fontSize: 12 } }, label),
                 React.createElement("span", { style: { fontSize: 13, fontWeight: 700, color: cl(cr) } },
                     sg(cr),
@@ -18308,7 +18334,7 @@ function DashTab({ cards, onEdit, onDelete, onSell, onDuplicate, lots }) {
                 React.createElement("div", { style: { fontSize: 10, color: MUT, marginBottom: 4 } }, c.series || CATS[c.category]),
                 React.createElement("div", { style: { display: "flex", justifyContent: "space-between" } },
                     React.createElement("span", { style: { fontSize: 11, color: RCLR[c.rarity] || SUB } }, c.rarity),
-                    React.createElement("span", { style: { fontSize: 11, fontWeight: 600 } }, eu((c.buyPrice || 0) * (c.quantity || 1)))))))))),
+                    React.createElement("span", { style: { fontSize: 11, fontWeight: 600 } }, eu(((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c))))))))))),
         React.createElement(Card, { style: { padding: "18px" } },
             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 } },
               React.createElement(SL, null, ["\uD83D\uDCC8 Hist\u00F3rico de cartera por mes ", _dbTag(_scope)]),
@@ -18326,12 +18352,12 @@ function DashTab({ cards, onEdit, onDelete, onSell, onDuplicate, lots }) {
                         return;
                     if (!mo[k])
                         mo[k] = { month: k, cartera: 0, recuperado: 0, stock: 0 };
-                    mo[k].cartera += (c.buyPrice || 0) * (c.quantity || 1);
+                    mo[k].cartera += ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c));
                     if (c.status === "sold") {
                         mo[k].recuperado += (c.sellPrice || 0) * (c.quantity || 1) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0);
                     }
                     else {
-                        mo[k].stock += (c.buyPrice || 0) * (c.quantity || 1);
+                        mo[k].stock += ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c));
                     }
                 });
                 const allPortData = Object.values(mo).sort((a, b) => a.month.localeCompare(b.month));
@@ -18461,7 +18487,7 @@ function CardRowMobile({ card, onEdit, onDelete, onSell, onDuplicate, onSetDesti
     function lpStart(){ if (!onLongPress) return; _lpFired.current = false; _lp.current = setTimeout(function(){ _lpFired.current = true; try { if (navigator.vibrate) navigator.vibrate(25); } catch(e){} onLongPress(card.id); }, 480); }
     function lpCancel(){ if (_lp.current) { clearTimeout(_lp.current); _lp.current = null; } }
     var isCol = card.mode === "collection"; var isSold = !isCol && card.status === "sold", isListed = !isCol && card.status === "listed";
-    var cost = (card.buyPrice || 0) * (card.quantity || 1); var n = isSold ? np(card) : 0;
+    var cost = ((card.buyPrice || 0) * (card.quantity || 1) + _cvExtra(card)); var n = isSold ? np(card) : 0;
     var img = (card.images && card.images[0]) || card.imageUrl || "";
     var st = isCol ? [(card.rbId ? "Rainbow" : (card.condition && card.condition !== "Raw" ? card.condition : "Colecci\u00f3n")), PURPLE, "#fdf2f8"] : isSold ? ["Vendida", GREEN, "#f0fdf8"] : isListed ? ["En venta", AMBER, "#fffbeb"] : ["Cartera", BLUE, "#eff4ff"];
     var days = isListed && card.listingDate ? daysSince(card.listingDate) : null;
@@ -18494,7 +18520,7 @@ var _INV_DESC={recent:1,date:1,cost:1,target:1,profit:1,roi:1,stock:1};
 function _invVal(c,k){
   if(k==="recent") return _invCreated(c);
   if(k==="date") return c.buyDate||null;
-  if(k==="cost") return (c.buyPrice||0)*(c.quantity||1);
+  if(k==="cost") return ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c));
   if(k==="target") { var p=c.status==="sold"?(c.sellPrice||0):(c.targetPrice||0); return p||null; }
   if(k==="profit") return c.status==="sold"?np(c):null;
   if(k==="roi") return _invRoi(c);
@@ -18578,7 +18604,7 @@ function InvTab({ cards, onEdit, onDelete, onSell, onDuplicate, onBulk, onBulkDe
             return String(av).localeCompare(String(bv)) * sortDir;
         });
     }
-    const fC = fi.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0), fN = fi.filter(c => c.status === "sold").reduce((a, c) => a + np(c), 0);
+    const fC = fi.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0), fN = fi.filter(c => c.status === "sold").reduce((a, c) => a + np(c), 0);
     
         const fiSorted=fi;
         window._cvNavList = fiSorted.map(function(c){ return c.id; });
@@ -18618,7 +18644,7 @@ function InvTab({ cards, onEdit, onDelete, onSell, onDuplicate, onBulk, onBulkDe
         destFl==="inversion" ? (function(){
           var invC = cards.filter(function(c){ return c.mode === "inventory" && c.status !== "sold" && cardDest(c) === "inversion"; });
           var P = [["corto","\u23F1\uFE0F Corto plazo","menos de 6 meses","#d18b00"],["medio","\uD83D\uDCC8 Medio plazo","6 meses \u2013 2 a\u00f1os","#1D5FBF"],["largo","\uD83C\uDFE6 Largo plazo","m\u00e1s de 2 a\u00f1os","#7a55c9"]];
-          var stat = function(list){ var cost = list.reduce(function(a,c){ return a + (c.buyPrice||0)*(c.quantity||1); }, 0); var val = list.reduce(function(a,c){ return a + ((c.targetPrice||c.buyPrice||0))*(c.quantity||1); }, 0); return { n: list.length, cost: cost, val: val, roi: cost ? (val - cost) / cost * 100 : null }; };
+          var stat = function(list){ var cost = list.reduce(function(a,c){ return a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); }, 0); var val = list.reduce(function(a,c){ return a + ((c.targetPrice||c.buyPrice||0))*(c.quantity||1); }, 0); return { n: list.length, cost: cost, val: val, roi: cost ? (val - cost) / cost * 100 : null }; };
           var none = invC.filter(function(c){ return !c.plazo; });
           return React.createElement("div", { style: { marginBottom: 14 } },
             React.createElement("div", { style: { display: "grid", gridTemplateColumns: isMob ? "1fr" : "repeat(3,minmax(0,1fr))", gap: 8 } }, P.map(function(p){
@@ -18634,7 +18660,7 @@ function InvTab({ cards, onEdit, onDelete, onSell, onDuplicate, onBulk, onBulkDe
             none.length ? React.createElement("button", { type: "button", onClick: function(){ setPlazoFl(plazoFl === "none" ? "" : "none"); }, style: { marginTop: 8, border: "none", background: "none", color: plazoFl === "none" ? BLUE : SUB, fontSize: 12, fontWeight: 600, cursor: "pointer", padding: 0, fontFamily: "Inter,sans-serif" } }, (plazoFl === "none" ? "\u2713 " : "") + none.length + (none.length === 1 ? " carta sin plazo" : " cartas sin plazo") + " \u2014 as\u00edgnalo en Editar carta") : null,
             plazoFl ? React.createElement("button", { type: "button", onClick: function(){ setPlazoFl(""); }, style: { marginTop: 8, marginLeft: 12, border: "none", background: "none", color: RED, fontSize: 12, fontWeight: 600, cursor: "pointer", padding: 0, fontFamily: "Inter,sans-serif" } }, "\u2715 Quitar filtro de plazo") : null);
         })() : null,
-        destFl==="subasta" ? null : React.createElement("div", { style: { display: "grid", gridTemplateColumns: isMob ? "repeat(4,minmax(0,1fr))" : "repeat(auto-fit,minmax(100px,1fr))", gap: isMob ? 6 : 10, marginBottom: isMob ? 12 : 16 } }, [{ l: "Total", v: inv.length }, { l: "Invertido", v: eu(inv.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0)) }, { l: "En venta", v: inv.filter(c => c.status === "listed").length, a: AMBER }, { l: "Vendidas", v: inv.filter(c => c.status === "sold").length, a: GREEN }].map(({ l, v, a }) => (React.createElement(Card, { key: l, style: { padding: isMob ? "8px 8px" : "13px 15px", minWidth: 0 } },
+        destFl==="subasta" ? null : React.createElement("div", { style: { display: "grid", gridTemplateColumns: isMob ? "repeat(4,minmax(0,1fr))" : "repeat(auto-fit,minmax(100px,1fr))", gap: isMob ? 6 : 10, marginBottom: isMob ? 12 : 16 } }, [{ l: "Total", v: inv.length }, { l: "Invertido", v: eu(inv.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0)) }, { l: "En venta", v: inv.filter(c => c.status === "listed").length, a: AMBER }, { l: "Vendidas", v: inv.filter(c => c.status === "sold").length, a: GREEN }].map(({ l, v, a }) => (React.createElement(Card, { key: l, style: { padding: isMob ? "8px 8px" : "13px 15px", minWidth: 0 } },
             React.createElement("div", { style: { fontSize: isMob ? 10 : 11, color: SUB, marginBottom: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, l),
             React.createElement("div", { style: { fontSize: isMob ? 14 : 20, fontWeight: 700, color: a || TXT, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, v))))),
         React.createElement(Card, null,
@@ -18803,7 +18829,7 @@ function ColTab({ cards, onEdit, onDelete, onDuplicate, onBulk, onBulkDel, lots 
         return true;
     });
     window._cvNavList = fi.map(function(c){ return c.id; });
-    const totalCost = col.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0);
+    const totalCost = col.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0);
     const mostVal = col.reduce((a, c) => ((c.buyPrice || 0) > (a.buyPrice || 0) ? c : a), col[0]);
     const byCat = ["nba", "futbol_m", "futbol_f", "trading", "baseball", "f1"].map(k => ({ k, n: col.filter(c => c.category === k).length })).filter(x => x.n > 0);
     return (React.createElement("div", null,
@@ -18893,7 +18919,7 @@ function ColTab({ cards, onEdit, onDelete, onDuplicate, onBulk, onBulkDel, lots 
                 React.createElement("div", { style: { fontSize: 12, color: "#6b7280", marginTop: 4 } },
                     fi.length,
                     " cartas \u00B7 valor total ",
-                    euk(fi.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0)))),
+                    euk(fi.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0)))),
             React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(160px,1fr))", gap: 20 } }, [...fi].sort((a, b) => (b.buyPrice || 0) - (a.buyPrice || 0)).map(c => (React.createElement("div", { key: c.id, style: { position: "relative", cursor: "pointer", transition: "transform 0.2s" }, onMouseEnter: e => e.currentTarget.style.transform = "translateY(-6px)", onMouseLeave: e => e.currentTarget.style.transform = "translateY(0)" },
                 React.createElement("div", { style: { borderRadius: 12, overflow: "hidden", aspectRatio: "3/4", background: "#1a1a2e", boxShadow: "0 0 20px rgba(99,102,241,0.3)", border: "1px solid rgba(255,255,255,0.1)" } },
                     c.imageUrl ? React.createElement("img", { src: c.imageUrl, alt: c.name, style: { width: "100%", height: "100%", objectFit: "cover" } }) : (React.createElement("div", { style: { width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#4b5563" } },
@@ -18921,7 +18947,7 @@ function FiscalTab({ cards, invoices }) {
         return false; if (filterQ !== 'all' && !Q_MONTHS[filterQ].includes((c.sellDate || '').slice(5, 7)))
         return false; if (filterMonth !== 'all' && (c.sellDate || '').slice(5, 7) !== filterMonth)
         return false; return true; }).sort(function(a,b){var da=a.sellDate||'0000-00-00';var db=b.sellDate||'0000-00-00';return db>da?1:db<da?-1:0;});
-    const tR = sd.reduce((a, c) => a + (c.sellPrice || 0) * (c.quantity || 1), 0), tC = sd.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0), tF = sd.reduce((a, c) => a + (c.sellPrice || 0) * (c.quantity || 1) * ((c.platformFee || 0) / 100) + (c.shippingCost || 0), 0);
+    const tR = sd.reduce((a, c) => a + (c.sellPrice || 0) * (c.quantity || 1), 0), tC = sd.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0), tF = sd.reduce((a, c) => a + (c.sellPrice || 0) * (c.quantity || 1) * ((c.platformFee || 0) / 100) + (c.shippingCost || 0), 0);
     const iY = invoices.filter(i => (i.date || "").startsWith(String(y)));
     const iYOp = iY.filter(i => i.type !== "purchase");
     const tI = iYOp.reduce((a, i) => a + (i.iva || 0), 0), tG = iYOp.reduce((a, i) => a + (i.shipping || 0) + (i.customs || 0), 0);
@@ -18978,7 +19004,7 @@ function FiscalTab({ cards, invoices }) {
                     y)),
             React.createElement("table", { style: { width: "100%", borderCollapse: "collapse" } },
                 React.createElement(TH, { cols: [["Carta"], ["Fecha", "right"], ["Ingreso", "right"], ["Gastos", "right"], ["Coste", "right"], ["Neto", "right"]] }),
-                React.createElement("tbody", null, sd.map(c => { const rv = (c.sellPrice || 0) * (c.quantity || 1), fe2 = rv * ((c.platformFee || 0) / 100) + (c.shippingCost || 0), co = (c.buyPrice || 0) * (c.quantity || 1), n = rv - fe2 - co; return (React.createElement("tr", { key: c.id, style: { borderBottom: "1px solid " + BDR }, onMouseEnter: e => e.currentTarget.style.background = BGS, onMouseLeave: e => e.currentTarget.style.background = "transparent" },
+                React.createElement("tbody", null, sd.map(c => { const rv = (c.sellPrice || 0) * (c.quantity || 1), fe2 = rv * ((c.platformFee || 0) / 100) + (c.shippingCost || 0), co = ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), n = rv - fe2 - co; return (React.createElement("tr", { key: c.id, style: { borderBottom: "1px solid " + BDR }, onMouseEnter: e => e.currentTarget.style.background = BGS, onMouseLeave: e => e.currentTarget.style.background = "transparent" },
                     React.createElement("td", { style: { padding: "10px 14px" } },
                         React.createElement("div", { style: { fontSize: 13 } }, c.name),
                         c.platform && React.createElement("div", { style: { fontSize: 11, color: MUT } },
@@ -19135,7 +19161,7 @@ function AnalyticsTab({ cards, onOpenCard }) {
         if (!cs.length)
             return null;
         const avgDays = cs.reduce((a, c) => a + (new Date(c.sellDate) - new Date(c.buyDate)) / 86400000, 0) / cs.length;
-        const avgRoi = cs.reduce((a, c) => a + pc((c.sellPrice || 0) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), (c.buyPrice || 0) * (c.quantity || 1)), 0) / cs.length;
+        const avgRoi = cs.reduce((a, c) => a + pc((c.sellPrice || 0) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c))), 0) / cs.length;
         return { k, label, count: cs.length, avgDays: Math.round(avgDays), avgRoi };
     }).filter(Boolean);
     // Platform stats
@@ -19143,7 +19169,7 @@ function AnalyticsTab({ cards, onOpenCard }) {
         const ps = sold.filter(c => c.platform === p);
         if (!ps.length)
             return null;
-        const avgRoi = ps.reduce((a, c) => a + pc((c.sellPrice || 0) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), (c.buyPrice || 0) * (c.quantity || 1)), 0) / ps.length;
+        const avgRoi = ps.reduce((a, c) => a + pc((c.sellPrice || 0) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c))), 0) / ps.length;
         const avgFee = ps.reduce((a, c) => a + (c.platformFee || 0), 0) / ps.length;
         const totalProfit = ps.reduce((a, c) => a + np(c), 0);
         return { p, count: ps.length, avgRoi, avgFee, totalProfit };
@@ -19273,7 +19299,7 @@ function AnalyticsTab({ cards, onOpenCard }) {
                 const bm = {};
                 inv2.forEach(c => { const m = (c.buyDate || "").slice(0, 7); if (!m)
                     return; if (!bm[m])
-                    bm[m] = { month: m, invested: 0, profit: 0, inStock: 0, sold: 0, total: 0 }; const cost = (c.buyPrice || 0) * (c.quantity || 1); bm[m].invested += cost; bm[m].total++; if (c.status === "sold") {
+                    bm[m] = { month: m, invested: 0, profit: 0, inStock: 0, sold: 0, total: 0 }; const cost = ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); bm[m].invested += cost; bm[m].total++; if (c.status === "sold") {
                     bm[m].profit += np(c);
                     bm[m].sold++;
                 }
@@ -19310,7 +19336,7 @@ function AnalyticsTab({ cards, onOpenCard }) {
                 const pm = {};
                 cards.forEach(c => { const pl = ((c.name || "").split(" ").slice(0, 2).join(" ")).toLowerCase().trim(); if (!pl)
                     return; if (!pm[pl])
-                    pm[pl] = { name: (c.name || "").split(" ").slice(0, 2).join(" "), invested: 0, profit: 0, sold: 0 }; pm[pl].invested += (c.buyPrice || 0) * (c.quantity || 1); if (c.status === "sold") {
+                    pm[pl] = { name: (c.name || "").split(" ").slice(0, 2).join(" "), invested: 0, profit: 0, sold: 0 }; pm[pl].invested += ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); if (c.status === "sold") {
                     pm[pl].profit += np(c);
                     pm[pl].sold++;
                 } });
@@ -19336,9 +19362,9 @@ function AnalyticsTab({ cards, onOpenCard }) {
             (() => {
                 const mr = parseFloat(localStorage.getItem("cv10_minroi") || "30");
                 const errs = cards.filter(c => { if (c.status !== "sold")
-                    return false; const cost = (c.buyPrice || 0) * (c.quantity || 1); if (!cost)
+                    return false; const cost = ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); if (!cost)
                     return false; return (np(c) / cost * 100) < mr; }).sort((a, b) => { const ca = (a.buyPrice || 0) * (a.quantity || 1), cb = (b.buyPrice || 0) * (b.quantity || 1); return (np(a) / ca) - (np(b) / cb); }).slice(0, 5);
-                const tl = errs.reduce((acc, c) => { const cost = (c.buyPrice || 0) * (c.quantity || 1); return acc + (cost * mr / 100 - np(c)); }, 0);
+                const tl = errs.reduce((acc, c) => { const cost = ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); return acc + (cost * mr / 100 - np(c)); }, 0);
                 if (!errs.length)
                     return React.createElement("div", { style: { padding: "8px 0", textAlign: "center", color: GREEN, fontSize: 12 } },
                         "\u2713 Todas tus ventas superaron el ROI m\u00EDnimo de ",
@@ -19349,7 +19375,7 @@ function AnalyticsTab({ cards, onOpenCard }) {
                         React.createElement("span", { style: { color: RED, fontWeight: 600 } }, errs.length + " ventas por debajo del " + mr + "% ROI"),
                         React.createElement("span", { style: { color: SUB, marginLeft: 6 } }, "Dejaste de ganar " + eu(tl))),
                     errs.map(c => {
-                        const cost = (c.buyPrice || 0) * (c.quantity || 1), r = cost > 0 ? (np(c) / cost * 100) : 0, miss = cost * mr / 100 - np(c);
+                        const cost = ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), r = cost > 0 ? (np(c) / cost * 100) : 0, miss = cost * mr / 100 - np(c);
                         return (React.createElement("div", { key: c.id, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 0", borderBottom: "1px solid " + BDR } },
                             React.createElement("div", { style: { flex: 1, minWidth: 0 } },
                                 React.createElement("div", { style: { fontSize: 11, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, c.name),
@@ -19359,7 +19385,7 @@ function AnalyticsTab({ cards, onOpenCard }) {
                                 React.createElement("div", { style: { fontSize: 10, color: RED } }, "-" + eu(miss)))));
                     })));
             })()),
-        (function(){ var dts=[]; try{ dts=JSON.parse(localStorage.getItem("cv10_directos")||"[]"); }catch(e){} var inDir={}; (dts||[]).forEach(function(d){ (d.cardIds||[]).forEach(function(id){ inDir[id]=1; }); }); var ch={venta:{r:0,c:0},subasta:{r:0,c:0},brk:{r:0,c:0}}; (cards||[]).forEach(function(c){ if(c.mode==="inventory" && c.status==="sold"){ var rev=(c.sellPrice||0); var cost=(c.buyPrice||0)*(c.quantity||1); var k=inDir[c.id]?"subasta":"venta"; ch[k].r+=rev; ch[k].c+=cost; } }); try{ var gb=JSON.parse(localStorage.getItem("tcg_breaks_v2")||"{}"); (gb.breaks||[]).forEach(function(b){ var sold=0; (b.spots||[]).forEach(function(sp){ if((sp.comp||"").trim()){ sold+=(+sp.precio||0); } }); if(sold>0){ ch.brk.r+=sold; ch.brk.c+=(+b.coste||0)+(+b.comision||0); } }); }catch(e){} var rows=[["Venta directa",ch.venta],["Subastas",ch.subasta],["Breaks",ch.brk]]; if(!rows.some(function(r){return r[1].r>0;})) return null; return React.createElement("div",{style:{background:BG,border:"1px solid "+BDR,borderRadius:12,padding:16,marginBottom:20}},React.createElement("div",{style:{fontSize:14,fontWeight:800,marginBottom:10}},"\uD83D\uDCCA ROI por canal"),React.createElement("div",{style:{display:"flex",flexDirection:"column",gap:8}}, rows.map(function(row,i){ var d=row[1]; var prof=d.r-d.c; var roi=d.c>0?(prof/d.c*100):0; return React.createElement("div",{key:i,style:{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:13,padding:"8px 10px",background:BGS,borderRadius:8}},React.createElement("div",null, React.createElement("div",{style:{fontWeight:700}},row[0]), React.createElement("div",{style:{fontSize:11,color:SUB}}, eu(d.r)+" en ventas")),React.createElement("div",{style:{textAlign:"right"}}, React.createElement("div",{style:{fontWeight:800,color:prof>=0?GREEN:"#c0392b"}}, (prof>=0?"+":"")+eu(prof)), React.createElement("div",{style:{fontSize:11,color:SUB}}, (d.c>0?roi.toFixed(0)+"% ROI":"\u2014")))); }))); })(),
+        (function(){ var dts=[]; try{ dts=JSON.parse(localStorage.getItem("cv10_directos")||"[]"); }catch(e){} var inDir={}; (dts||[]).forEach(function(d){ (d.cardIds||[]).forEach(function(id){ inDir[id]=1; }); }); var ch={venta:{r:0,c:0},subasta:{r:0,c:0},brk:{r:0,c:0}}; (cards||[]).forEach(function(c){ if(c.mode==="inventory" && c.status==="sold"){ var rev=(c.sellPrice||0); var cost=((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); var k=inDir[c.id]?"subasta":"venta"; ch[k].r+=rev; ch[k].c+=cost; } }); try{ var gb=JSON.parse(localStorage.getItem("tcg_breaks_v2")||"{}"); (gb.breaks||[]).forEach(function(b){ var sold=0; (b.spots||[]).forEach(function(sp){ if((sp.comp||"").trim()){ sold+=(+sp.precio||0); } }); if(sold>0){ ch.brk.r+=sold; ch.brk.c+=(+b.coste||0)+(+b.comision||0); } }); }catch(e){} var rows=[["Venta directa",ch.venta],["Subastas",ch.subasta],["Breaks",ch.brk]]; if(!rows.some(function(r){return r[1].r>0;})) return null; return React.createElement("div",{style:{background:BG,border:"1px solid "+BDR,borderRadius:12,padding:16,marginBottom:20}},React.createElement("div",{style:{fontSize:14,fontWeight:800,marginBottom:10}},"\uD83D\uDCCA ROI por canal"),React.createElement("div",{style:{display:"flex",flexDirection:"column",gap:8}}, rows.map(function(row,i){ var d=row[1]; var prof=d.r-d.c; var roi=d.c>0?(prof/d.c*100):0; return React.createElement("div",{key:i,style:{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:13,padding:"8px 10px",background:BGS,borderRadius:8}},React.createElement("div",null, React.createElement("div",{style:{fontWeight:700}},row[0]), React.createElement("div",{style:{fontSize:11,color:SUB}}, eu(d.r)+" en ventas")),React.createElement("div",{style:{textAlign:"right"}}, React.createElement("div",{style:{fontWeight:800,color:prof>=0?GREEN:"#c0392b"}}, (prof>=0?"+":"")+eu(prof)), React.createElement("div",{style:{fontSize:11,color:SUB}}, (d.c>0?roi.toFixed(0)+"% ROI":"\u2014")))); }))); })(),
         (function(){ var now=Date.now(); var deadAll=(cards||[]).filter(function(c){ return c.mode==="inventory" && c.status!=="sold" && c.buyDate; }).map(function(c){ var d=Math.floor((now-new Date(c.buyDate+"T00:00:00"))/86400000); return {c:c,d:d}; }).filter(function(x){ return x.d>60; }).sort(function(a,b){ return b.d-a.d; }); if(!deadAll.length) return null; var months=[],mseen={}; deadAll.forEach(function(x){ var m=(x.c.buyDate||"").slice(0,7); if(m&&!mseen[m]){ mseen[m]=1; months.push(m);} }); months.sort().reverse(); var dead=(deadMonth==="all")?deadAll:deadAll.filter(function(x){ return (x.c.buyDate||"").slice(0,7)===deadMonth; }); var lim=showAllDead?dead.length:5; var MN=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"]; function mlabel(m){ var p=m.split("-"); return MN[parseInt(p[1],10)-1]+" "+p[0]; } return React.createElement("div",{style:{background:"#fff8f0",border:"1px solid #f0d0a0",borderRadius:12,padding:14,marginBottom:16}},React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:2,gap:8,flexWrap:"wrap"}},React.createElement("div",{style:{fontSize:13,fontWeight:800,color:"#9a6a00"}},"\uD83D\uDC80 Cartas muertas ("+dead.length+")"),React.createElement("select",{value:deadMonth,onChange:function(e){setDeadMonth(e.target.value);setShowAllDead(false);},style:{fontSize:11,padding:"4px 8px",borderRadius:7,border:"1px solid "+BDR,background:"#fff",fontFamily:"Inter,sans-serif"}}, [React.createElement("option",{key:"all",value:"all"},"Todos los meses")].concat(months.map(function(m){ return React.createElement("option",{key:m,value:m}, mlabel(m)); })))),React.createElement("div",{style:{fontSize:11,color:SUB,marginBottom:8}},"+60 d\u00EDas en stock sin vender. Toca una para abrir su ficha."),React.createElement("div",{style:{display:"flex",flexDirection:"column",gap:5}}, dead.slice(0,lim).map(function(x,idx){ return React.createElement("div",{key:idx,onClick:function(){ if(onOpenCard) onOpenCard(x.c); },style:{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:12,padding:"6px 8px",background:"#fff",borderRadius:6,border:"1px solid "+BDR,cursor:"pointer"}},React.createElement("span",{style:{fontWeight:600,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:210}}, x.c.name||"Carta"),React.createElement("span",{style:{color:"#c0392b",fontWeight:700,flexShrink:0,marginLeft:8}}, x.d+" d\u00EDas")); })),dead.length>5?React.createElement("button",{onClick:function(){setShowAllDead(!showAllDead);},style:{marginTop:8,fontSize:11,fontWeight:700,color:"#004D98",background:"none",border:"none",cursor:"pointer",fontFamily:"Inter,sans-serif",padding:0}}, showAllDead?"Ver menos":("Ver m\u00E1s ("+(dead.length-5)+")")):null); })(),
         React.createElement(Card, { style: { padding: "18px", marginBottom: 20 } },
             React.createElement(SL, { style: { marginBottom: 12 } }, "\uD83C\uDFAF Margen m\u00EDnimo de venta"),
@@ -19706,7 +19732,7 @@ function LotsTab({ lots, saveLots, cards, setCards, onEdit, onAddNew }) {
           )
         )
       ),
-        lots.length > 0 && React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(110px,1fr))", gap: 10, marginBottom: 16 } }, (function(){ var tC=lots.reduce(function(a,l){var lc=cards.filter(function(c){return c.lotId===l.id;});var cost=lc.reduce(function(s,c){return s+(c.buyPrice||0)*(c.quantity||1);},0)+(parseFloat(l.shipping)||0)+(parseFloat(l.customs)||0);return a+cost;},0); var tN=lots.reduce(function(a,l){return a+cards.filter(function(c){return c.lotId===l.id;}).length;},0); var tP=lots.reduce(function(a,l){var lc=cards.filter(function(c){return c.lotId===l.id;});var prof=lc.filter(function(c){return c.status==="sold";}).reduce(function(s,c){return s+np(c);},0);return a+prof;},0); var avg=tN>0?tC/tN:0; var tInv=lots.reduce(function(a,l){return a+cards.filter(function(c){return c.lotId===l.id&&c.mode==="inventory";}).reduce(function(s,c){return s+(c.buyPrice||0)*(c.quantity||1);},0);},0); var sym=getCurrencySymbol(); var tExtra=lots.reduce(function(a,l){return a+(parseFloat(l.shipping)||0)+(parseFloat(l.customs)||0);},0); var tCol=lots.reduce(function(a,l){return a+cards.filter(function(c){return c.lotId===l.id&&c.mode==="collection";}).reduce(function(s,c){return s+(c.buyPrice||0)*(c.quantity||1);},0);},0); return [React.createElement(Card,{key:"inv",style:{padding:"12px"},title:"Cartas de inventario + env\u00edos y aduanas de los lotes. No incluye colecci\u00f3n."},React.createElement("div",{style:{fontSize:11,color:SUB}},"\uD83D\uDCBC Invertido (negocio)"),React.createElement("div",{style:{fontSize:20,fontWeight:700}},sym+(tInv+tExtra).toFixed(2)),React.createElement("div",{style:{fontSize:10,color:MUT,marginTop:2}},"incl. "+sym+tExtra.toFixed(2)+" env\u00edos/aduanas")),React.createElement(Card,{key:"col",style:{padding:"12px"},title:"Coste de las cartas de los lotes que pasaste a Colecci\u00f3n."},React.createElement("div",{style:{fontSize:11,color:SUB}},"\u2B50 Colecci\u00f3n"),React.createElement("div",{style:{fontSize:20,fontWeight:700,color:PURPLE}},sym+tCol.toFixed(2)),React.createElement("div",{style:{fontSize:10,color:MUT,marginTop:2}},"aparte del negocio")),React.createElement(Card,{key:"a",style:{padding:"12px"}},React.createElement("div",{style:{fontSize:11,color:SUB}},"Lotes"),React.createElement("div",{style:{fontSize:20,fontWeight:700}},lots.length)),React.createElement(Card,{key:"b",style:{padding:"12px"}},React.createElement("div",{style:{fontSize:11,color:SUB}},"Cartas"),React.createElement("div",{style:{fontSize:20,fontWeight:700}},tN)),React.createElement(Card,{key:"c",style:{padding:"12px"}},React.createElement("div",{style:{fontSize:11,color:SUB}},"Coste medio/carta"),React.createElement("div",{style:{fontSize:20,fontWeight:700}},sym+avg.toFixed(2))),React.createElement(Card,{key:"d",style:{padding:"12px"}},React.createElement("div",{style:{fontSize:11,color:SUB}},"P&L total"),React.createElement("div",{style:{fontSize:20,fontWeight:700,color:tP>=0?GREEN:RED}},(tP>=0?"+":"")+sym+tP.toFixed(2))),React.createElement(Card,{key:"e",style:{padding:"12px"}},React.createElement("div",{style:{fontSize:11,color:SUB}},"Benef. est. +40%"),React.createElement("div",{style:{fontSize:20,fontWeight:700,color:PURPLE}},"+"+sym+(tInv*0.4).toFixed(2)))]; })()
+        lots.length > 0 && React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(110px,1fr))", gap: 10, marginBottom: 16 } }, (function(){ var tC=lots.reduce(function(a,l){var lc=cards.filter(function(c){return c.lotId===l.id;});var cost=lc.reduce(function(s,c){return s+((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c));},0)+(parseFloat(l.shipping)||0)+(parseFloat(l.customs)||0);return a+cost;},0); var tN=lots.reduce(function(a,l){return a+cards.filter(function(c){return c.lotId===l.id;}).length;},0); var tP=lots.reduce(function(a,l){var lc=cards.filter(function(c){return c.lotId===l.id;});var prof=lc.filter(function(c){return c.status==="sold";}).reduce(function(s,c){return s+np(c);},0);return a+prof;},0); var avg=tN>0?tC/tN:0; var tInv=lots.reduce(function(a,l){return a+cards.filter(function(c){return c.lotId===l.id&&c.mode==="inventory";}).reduce(function(s,c){return s+((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c));},0);},0); var sym=getCurrencySymbol(); var tExtra=lots.reduce(function(a,l){return a+(parseFloat(l.shipping)||0)+(parseFloat(l.customs)||0);},0); var tCol=lots.reduce(function(a,l){return a+cards.filter(function(c){return c.lotId===l.id&&c.mode==="collection";}).reduce(function(s,c){return s+((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c));},0);},0); return [React.createElement(Card,{key:"inv",style:{padding:"12px"},title:"Cartas de inventario + env\u00edos y aduanas de los lotes. No incluye colecci\u00f3n."},React.createElement("div",{style:{fontSize:11,color:SUB}},"\uD83D\uDCBC Invertido (negocio)"),React.createElement("div",{style:{fontSize:20,fontWeight:700}},sym+(tInv+tExtra).toFixed(2)),React.createElement("div",{style:{fontSize:10,color:MUT,marginTop:2}},"incl. "+sym+tExtra.toFixed(2)+" env\u00edos/aduanas")),React.createElement(Card,{key:"col",style:{padding:"12px"},title:"Coste de las cartas de los lotes que pasaste a Colecci\u00f3n."},React.createElement("div",{style:{fontSize:11,color:SUB}},"\u2B50 Colecci\u00f3n"),React.createElement("div",{style:{fontSize:20,fontWeight:700,color:PURPLE}},sym+tCol.toFixed(2)),React.createElement("div",{style:{fontSize:10,color:MUT,marginTop:2}},"aparte del negocio")),React.createElement(Card,{key:"a",style:{padding:"12px"}},React.createElement("div",{style:{fontSize:11,color:SUB}},"Lotes"),React.createElement("div",{style:{fontSize:20,fontWeight:700}},lots.length)),React.createElement(Card,{key:"b",style:{padding:"12px"}},React.createElement("div",{style:{fontSize:11,color:SUB}},"Cartas"),React.createElement("div",{style:{fontSize:20,fontWeight:700}},tN)),React.createElement(Card,{key:"c",style:{padding:"12px"}},React.createElement("div",{style:{fontSize:11,color:SUB}},"Coste medio/carta"),React.createElement("div",{style:{fontSize:20,fontWeight:700}},sym+avg.toFixed(2))),React.createElement(Card,{key:"d",style:{padding:"12px"}},React.createElement("div",{style:{fontSize:11,color:SUB}},"P&L total"),React.createElement("div",{style:{fontSize:20,fontWeight:700,color:tP>=0?GREEN:RED}},(tP>=0?"+":"")+sym+tP.toFixed(2))),React.createElement(Card,{key:"e",style:{padding:"12px"}},React.createElement("div",{style:{fontSize:11,color:SUB}},"Benef. est. +40%"),React.createElement("div",{style:{fontSize:20,fontWeight:700,color:PURPLE}},"+"+sym+(tInv*0.4).toFixed(2)))]; })()
         ),
         React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 } },
             React.createElement("div", { style: { fontSize: 13, color: SUB } }, "Agrupa tus cartas por lote de compra y analiza el rendimiento de cada uno"),
@@ -19738,12 +19764,12 @@ function LotsTab({ lots, saveLots, cards, setCards, onEdit, onAddNew }) {
             const lotCards = cards.filter((c) => c.lotId === lot.id && c.mode === "inventory");
             const lotColCards = cards.filter((c) => c.lotId === lot.id && c.mode === "collection");
             const lotAllCount = lotCards.length + lotColCards.length;
-            var lotExtra=(parseFloat(lot.shipping)||0)+(parseFloat(lot.customs)||0); const invested = lotCards.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0) + lotExtra;
+            var lotExtra=(parseFloat(lot.shipping)||0)+(parseFloat(lot.customs)||0); const invested = lotCards.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0) + lotExtra;
             const sold = lotCards.filter((c) => c.status === "sold");
             const inStock = lotCards.filter((c) => c.status !== "sold");
             const recovered = sold.reduce((a, c) => a + ((c.sellPrice||0)*(c.quantity||1)*(1-(c.platformFee||0)/100) - (c.shippingCost||0)), 0);
-            const inPortfolio = inStock.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0);
-            const pl = recovered - sold.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0);
+            const inPortfolio = inStock.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0);
+            const pl = recovered - sold.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0);
             const roi = invested > 0 ? ((recovered + inPortfolio - invested) / invested * 100) : 0;
             const pctSold = lotCards.length > 0 ? (sold.length / lotCards.length * 100) : 0;
             const avgDays = sold.filter((c) => c.buyDate && c.sellDate).length > 0 ?
@@ -19813,10 +19839,10 @@ function LotsTab({ lots, saveLots, cards, setCards, onEdit, onAddNew }) {
                         React.createElement(Btn, { sm: true, v: "outline", onClick: () => openEdit(lot.id) }, "\u270F\uFE0F"),
                         React.createElement(Btn, { sm: true, v: "outline", style: { color: RED, borderColor: "#fecaca" }, onClick: () => deleteLot(lot.id) }, "\u2715"))),
                 lotAllCount === 0 ? (React.createElement("div", { style: { fontSize: 12, color: MUT, textAlign: "center", padding: "12px 0" } }, "Sin cartas asignadas \u2014 edita tus cartas y selecciona este lote")) : (React.createElement("div", null,
-                    React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(100px,1fr))", gap: 8, marginBottom: 12 } }, [{ l: "\uD83D\uDCBC Invertido (negocio)", v: eu(invested), c: TXT }].concat(lotColCards.length ? [{ l: "\u2B50 Colecci\u00f3n", v: eu(lotColCards.reduce(function(a, c){ return a + (c.buyPrice || 0) * (c.quantity || 1); }, 0)), c: PURPLE }] : []).concat([{ l: "Venta est. +40%", v: eu(invested * 1.4), c: PURPLE }, { l: "Benef. est. +40%", v: "+" + eu(invested * 0.4), c: PURPLE }, { l: "Recuperado", v: eu(recovered), c: GREEN }, { l: "En cartera", v: eu(inPortfolio), c: BLUE }, { l: "P&L", v: (pl >= 0 ? "+" : "") + eu(pl), c: cl(pl) }, { l: "ROI", v: roi.toFixed(0) + "%", c: cl(roi) }, { l: "Vendidas", v: sold.length + "/" + lotCards.length, c: TXT }]).map(({ l, v, c }) => (React.createElement("div", { key: l, style: { background: BGS, borderRadius: 8, padding: "8px 10px", border: "1px solid " + BDR } },
+                    React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(100px,1fr))", gap: 8, marginBottom: 12 } }, [{ l: "\uD83D\uDCBC Invertido (negocio)", v: eu(invested), c: TXT }].concat(lotColCards.length ? [{ l: "\u2B50 Colecci\u00f3n", v: eu(lotColCards.reduce(function(a, c){ return a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); }, 0)), c: PURPLE }] : []).concat([{ l: "Venta est. +40%", v: eu(invested * 1.4), c: PURPLE }, { l: "Benef. est. +40%", v: "+" + eu(invested * 0.4), c: PURPLE }, { l: "Recuperado", v: eu(recovered), c: GREEN }, { l: "En cartera", v: eu(inPortfolio), c: BLUE }, { l: "P&L", v: (pl >= 0 ? "+" : "") + eu(pl), c: cl(pl) }, { l: "ROI", v: roi.toFixed(0) + "%", c: cl(roi) }, { l: "Vendidas", v: sold.length + "/" + lotCards.length, c: TXT }]).map(({ l, v, c }) => (React.createElement("div", { key: l, style: { background: BGS, borderRadius: 8, padding: "8px 10px", border: "1px solid " + BDR } },
                         React.createElement("div", { style: { fontSize: 10, color: SUB } }, l),
                         React.createElement("div", { style: { fontSize: 14, fontWeight: 700, color: c } }, v))))),
-                    (function(){ var _uns = lotCards.filter(function(c){ return c.status !== "sold"; }); if (!_uns.length && !sold.length) return null; var _pe = _uns.filter(function(c){ return c.pais === "es"; }); var _peCost = _pe.reduce(function(a, c){ return a + (c.buyPrice || 0) * (c.quantity || 1); }, 0); var _all = _uns.length > 0 && _pe.length === _uns.length;
+                    (function(){ var _uns = lotCards.filter(function(c){ return c.status !== "sold"; }); if (!_uns.length && !sold.length) return null; var _pe = _uns.filter(function(c){ return c.pais === "es"; }); var _peCost = _pe.reduce(function(a, c){ return a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); }, 0); var _all = _uns.length > 0 && _pe.length === _uns.length;
                       function _mv(to){ var ids = {}; _uns.forEach(function(c){ ids[c.id] = 1; }); if (!Object.keys(ids).length || !setCards) return; setCards(function(prev){ return prev.map(function(c){ return ids[c.id] ? Object.assign({}, c, { pais: to }) : c; }); }); if (window._cvToast) window._cvToast(to === "es" ? (_uns.length + " cartas del lote \u2192 pendientes para Espa\u00f1a") : "Lote devuelto a Australia"); }
                       return React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", background: _pe.length ? ET_ES + "0f" : BGS, border: "1px solid " + (_pe.length ? ET_ES + "40" : BDR), borderRadius: 10, padding: "9px 12px", marginBottom: 12 } },
                         React.createElement("div", { style: { fontSize: 12, color: TXT, lineHeight: 1.45 } }, React.createElement("b", null, "\uD83C\uDDEA\uD83C\uDDF8 Pendiente Espa\u00f1a: " + _pe.length + (_pe.length === 1 ? " carta" : " cartas") + " \u00b7 " + eu(_peCost)), React.createElement("span", { style: { color: SUB } }, " \u00b7 ya vendido: " + sold.length + " (" + eu(recovered) + ")" + (_uns.length - _pe.length > 0 && _pe.length ? " \u00b7 " + (_uns.length - _pe.length) + " siguen en Australia" : ""))),
@@ -20140,7 +20166,7 @@ function LotModal({ cards, onSell, onSellMany, onClose }) {
     function toggle(id) { setSel(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id]); }
     function selectAll() { setSel(filteredListed.map(c => c.id)); }
     const selCards = listed.filter(c => sel.includes(c.id));
-    const totalCost = selCards.reduce((a, c) => a + (c.buyPrice || 0) * (c.quantity || 1), 0);
+    const totalCost = selCards.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0);
     const sellPrice = parseFloat(pr) || 0, feeAmt = sellPrice * ((parseFloat(fe) || 0) / 100), shipAmt = parseFloat(sh) || 0, net = sellPrice - feeAmt - shipAmt - totalCost;
     function confirm() { var _tot = parseFloat(pr) || 0; var _sumCost = selCards.reduce(function(a,c){ return a + (c.buyPrice||0)*(c.quantity||1); }, 0); var _r = selCards.map(function(c){ var base = (_sumCost>0) ? (_tot * (((c.buyPrice||0)*(c.quantity||1)) / _sumCost)) : (_tot / selCards.length); return Math.round(base*100)/100; }); var _sum = _r.reduce(function(a,b){ return a+b; }, 0); var _diff = Math.round((_tot - _sum)*100)/100; if(_r.length) _r[_r.length-1] = Math.round((_r[_r.length-1] + _diff)*100)/100; var _updated = selCards.map(function(c,_i){ return Object.assign(Object.assign({}, c), { status: "sold", sellPrice: Math.round((_r[_i]/(c.quantity||1))*100)/100, sellDate: dt, platformFee: parseFloat(fe) || 0, shippingCost: parseFloat(sh) || 0, platform: pl, soldTo: (lbu.trim() || c.soldTo || ""), reviewCode: (c.reviewCode||Math.random().toString(36).slice(2,6)) }); }); if(onSellMany){ onSellMany(_updated); } else { _updated.forEach(function(u){ onSell(u); }); } onClose(); }
     return (React.createElement("div", { style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 } },
@@ -20162,7 +20188,7 @@ function LotModal({ cards, onSell, onSellMany, onClose }) {
                     React.createElement("div", { style: { flex: 1, minWidth: 0 } },
                         React.createElement("div", { style: { fontSize: 13, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, c.name),
                         React.createElement("div", { style: { fontSize: 11, color: MUT } },
-                            eu((c.buyPrice || 0) * (c.quantity || 1)),
+                            eu(((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c))),
                             c.location ? " · " + c.location : "")))))),
                 React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 } },
                     React.createElement("div", null,
@@ -21436,7 +21462,7 @@ function CardShowPrep(props){
   going=going.slice().sort(function(a,b){ var sa=a.status==="sold"?1:0, sb=b.status==="sold"?1:0; return sa-sb; });
   var ql=q.trim().toLowerCase();
   var results=ql?inv.filter(function(c){ return !c.csPrep && c.status!=="sold" && ((((c.name||"").toLowerCase()).indexOf(ql)>=0)||(((c.player||"").toLowerCase()).indexOf(ql)>=0)); }).slice(0,25):[];
-  function cost(c){ return (c.buyPrice||0)*(c.quantity||1); }
+  function cost(c){ return ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); }
   function sell(c){ return (c.sellPrice||0)*(c.quantity||1); }
   function ladderV(c){ var v=parseFloat(String(c.ladder==null?"":c.ladder).replace(",",".")); return isNaN(v)?0:v; }
   var totCost=going.reduce(function(a,c){return a+cost(c);},0);
@@ -21799,7 +21825,7 @@ function DirectosTab({ breaks, saveBreaks, cards, setCards, lots, saveLots, dire
   }
   if(dir){
     var dc = dcOf(dir);
-    var gastoCartas = dc.reduce(function(a,c){ return a + (c.buyPrice||0)*(c.quantity||1); },0);
+    var gastoCartas = dc.reduce(function(a,c){ return a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); },0);
     var recibido = dc.reduce(function(a,c){ return a + (c.csId?0:(c.sellPrice||0)); },0);
     var envio = parseFloat(dir.envio)||0, aduanas = parseFloat(dir.aduanas)||0;
     var gasto = gastoCartas + envio + aduanas;
@@ -21931,7 +21957,7 @@ function DirectosTab({ breaks, saveBreaks, cards, setCards, lots, saveLots, dire
       form.src==="lote"? h("div",{style:{marginBottom:10}}, fldLbl("Lote"), (lots||[]).length? h("select",{value:form.lote,onChange:function(e){setForm(Object.assign({},form,{lote:e.target.value}));},style:IS}, h("option",{value:""},"Elige un lote..."), (lots||[]).map(function(l){ return h("option",{key:l.id,value:l.id},l.name); })) : h("div",{style:{fontSize:12,color:MUT,marginBottom:6}},"Aún no tienes lotes. Crea uno abajo 👇"), h("div",{style:{display:"flex",gap:6,marginTop:6}}, h("input",{value:newLote,onChange:function(e){setNewLote(e.target.value);},placeholder:"Nuevo lote (ej: Junio 2026)...",style:Object.assign({},IS,{flex:1})}), h(Btn,{sm:true,v:"outline",onClick:function(){ var id=crearLote(newLote); if(id){ setForm(Object.assign({},form,{lote:id})); setNewLote(""); } }},"+ Crear"))) : h("div",{style:{marginBottom:10}}, fldLbl("Mes"), h("input",{type:"month",value:form.mes,onChange:function(e){setForm(Object.assign({},form,{mes:e.target.value}));},style:IS})),
       h("div",{style:{display:"flex",gap:8}}, h(Btn,{v:"outline",onClick:function(){setCreating(false);}},"Cancelar"), h(Btn,{full:true,onClick:doCreate},"Crear directo")))
     : h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}, h("div",null, h("div",{style:{fontSize:20,fontWeight:700}},"🎬 Directos"), h("div",{style:{fontSize:12,color:SUB,marginTop:2}},"Carga las cartas, importa la factura de Geek y mira el balance")), h(Btn,{onClick:function(){setCreating(true);}},"+ Nuevo directo")),
-    (function(){ if(!(directos||[]).length) return null; var nowM=new Date().toISOString().slice(0,7); var monthDs=(directos||[]).filter(function(d){return (d.date||"").slice(0,7)===nowM;}); var mV=0,mB=0,mBuy={}; monthDs.forEach(function(d){ var dcc=dcOf(d); var rec=dcc.reduce(function(a,c){return a+(c.csId?0:(c.sellPrice||0));},0); var gc=dcc.reduce(function(a,c){return a+(c.buyPrice||0)*(c.quantity||1);},0); var env=(parseFloat(d.envio)||0)+(parseFloat(d.aduanas)||0); mV+=rec; mB+=(rec-gc-env); dcc.forEach(function(c){ if((c.sellPrice||0)>0&&c.soldTo){ mBuy[c.soldTo]=(mBuy[c.soldTo]||0)+(c.sellPrice||0); } }); }); var topB=Object.keys(mBuy).sort(function(a,b){return mBuy[b]-mBuy[a];})[0]; return h("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:10,marginBottom:16}}, kpi("Ventas del mes",eu(mV),GREEN), kpi("Beneficio del mes",eu(mB),mB>=0?GREEN:RED), kpi("Directos del mes",String(monthDs.length),TXT), kpi("Top comprador mes",topB||"—",TXT)); })(),
+    (function(){ if(!(directos||[]).length) return null; var nowM=new Date().toISOString().slice(0,7); var monthDs=(directos||[]).filter(function(d){return (d.date||"").slice(0,7)===nowM;}); var mV=0,mB=0,mBuy={}; monthDs.forEach(function(d){ var dcc=dcOf(d); var rec=dcc.reduce(function(a,c){return a+(c.csId?0:(c.sellPrice||0));},0); var gc=dcc.reduce(function(a,c){return a+((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c));},0); var env=(parseFloat(d.envio)||0)+(parseFloat(d.aduanas)||0); mV+=rec; mB+=(rec-gc-env); dcc.forEach(function(c){ if((c.sellPrice||0)>0&&c.soldTo){ mBuy[c.soldTo]=(mBuy[c.soldTo]||0)+(c.sellPrice||0); } }); }); var topB=Object.keys(mBuy).sort(function(a,b){return mBuy[b]-mBuy[a];})[0]; return h("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:10,marginBottom:16}}, kpi("Ventas del mes",eu(mV),GREEN), kpi("Beneficio del mes",eu(mB),mB>=0?GREEN:RED), kpi("Directos del mes",String(monthDs.length),TXT), kpi("Top comprador mes",topB||"—",TXT)); })(),
       ((directos||[]).length===0 && !creating)? h(Empty,{icon:"🎬",title:"Aún no hay directos",sub:"Crea un directo, carga las cartas y importa la factura de Geek"}) : h("div",{style:{display:"flex",flexDirection:"column",gap:8}}, (directos||[]).slice().sort(function(a,b){ if(!!a.settled!==!!b.settled) return a.settled?1:-1; return String(b.date||"").localeCompare(String(a.date||"")); }).map(function(d){ var dc=dcOf(d); var rec=dc.reduce(function(a,c){return a+(c.csId?0:(c.sellPrice||0));},0); var vn=dc.filter(function(c){return (c.sellPrice||0)>0;}).length; return h("div",{key:d.id,style:{background:BG,border:"1px solid "+BDR,borderLeft:"3px solid #1D5FBF",borderRadius:12,padding:"12px 14px",display:"flex",alignItems:"center",gap:10,opacity:d.settled?0.7:1}}, h("div",{style:{flex:1,minWidth:0}}, h("div",{style:{fontSize:15,fontWeight:700,display:"flex",alignItems:"center",gap:8}},d.name, h("span",{onClick:function(e){e.stopPropagation();upd(d.id,{settled:!d.settled});},title:"Tocar para cambiar estado",style:{cursor:"pointer",background:d.settled?"#e6f8f0":"#eaf1fb",color:d.settled?"#0a7a55":"#1D5FBF",fontSize:10,fontWeight:700,padding:"2px 8px",borderRadius:20}}, d.settled?"\u2713 Cerrado":"\u25cf En venta")), h("div",{style:{fontSize:11,color:SUB,marginTop:2}},d.date+"  ·  "+vn+"/"+dc.length+" vendidas  ·  recibido "+eu(rec))), h(Btn,{sm:true,onClick:function(){setOpenId(d.id);}},"Abrir"), h("button",{onClick:function(){ if(confirm("¿Eliminar este directo? No borra las cartas.")){ saveDirectos((directos||[]).filter(function(x){return x.id!==d.id;})); if(window._cvToast) window._cvToast("Directo eliminado",{icon:"🗑️"}); } },title:"Eliminar directo",style:{border:"none",background:"none",color:RED,cursor:"pointer",fontSize:18,flexShrink:0}},"×")); })));
 }
 function _dlBlob(blob, filename){ var url=URL.createObjectURL(blob); var a=document.createElement("a"); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); setTimeout(function(){ try{URL.revokeObjectURL(url); a.remove();}catch(e){} },1500); if(window._cvToast) window._cvToast("Imagen guardada"); }
@@ -22033,7 +22059,7 @@ function EstudioTab(props){
   function matchFacets(c){ if(!inPeriod(c)) return false; if(fTags.length){ var any=false; for(var i=0;i<fTags.length;i++){ if((c.tags||[]).indexOf(fTags[i])>=0){ any=true; break; } } if(!any) return false; } if(fTeam && (c.team||"")!==fTeam) return false; if(fLeague && (c.league||"")!==fLeague) return false; if(fBrand && (c.brand||"")!==fBrand) return false; if(fSet && (c.series||"")!==fSet) return false; if(fPlayer){ var _pq=fPlayer.toLowerCase(); if(((c.player||"").toLowerCase().indexOf(_pq)<0) && ((c.name||"").toLowerCase().indexOf(_pq)<0)) return false; } return true; }
   var filtered=(fPlayer?allInv:cards).filter(function(c){return matchFacets(c);});
 
-  function metrics(list){ var sold=list.filter(function(c){return c.status==="sold";}); var invested=list.reduce(function(a,c){return a+(c.buyPrice||0)*(c.quantity||1);},0); var recovered=sold.reduce(function(a,c){return a+(c.sellPrice||0)*(c.quantity||1)*(1-(c.platformFee||0)/100)-(c.shippingCost||0);},0); var realized=sold.reduce(function(a,c){return a+np(c);},0); var costSold=sold.reduce(function(a,c){return a+(c.buyPrice||0)*(c.quantity||1);},0); var roi=costSold>0?(realized/costSold*100):0; var pct=list.length?(sold.length/list.length*100):0; var da=sold.filter(function(c){return c.buyDate&&c.sellDate;}).map(function(c){return (new Date(c.sellDate)-new Date(c.buyDate))/86400000;}).filter(function(d){return d>=0;}); var avg=da.length?(da.reduce(function(a,b){return a+b;},0)/da.length):null; return {n:list.length, sold:sold.length, invested:invested, recovered:recovered, realized:realized, roi:roi, pct:pct, avg:avg}; }
+  function metrics(list){ var sold=list.filter(function(c){return c.status==="sold";}); var invested=list.reduce(function(a,c){return a+((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c));},0); var recovered=sold.reduce(function(a,c){return a+(c.sellPrice||0)*(c.quantity||1)*(1-(c.platformFee||0)/100)-(c.shippingCost||0);},0); var realized=sold.reduce(function(a,c){return a+np(c);},0); var costSold=sold.reduce(function(a,c){return a+((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c));},0); var roi=costSold>0?(realized/costSold*100):0; var pct=list.length?(sold.length/list.length*100):0; var da=sold.filter(function(c){return c.buyDate&&c.sellDate;}).map(function(c){return (new Date(c.sellDate)-new Date(c.buyDate))/86400000;}).filter(function(d){return d>=0;}); var avg=da.length?(da.reduce(function(a,b){return a+b;},0)/da.length):null; return {n:list.length, sold:sold.length, invested:invested, recovered:recovered, realized:realized, roi:roi, pct:pct, avg:avg}; }
   var M=metrics(filtered);
 
   function breakdown(){ var base=filtered; var groups={}; base.forEach(function(c){ var keys=[]; if(dim==="tipo"){ keys=(c.tags&&c.tags.length)?c.tags:["(sin tipo)"]; } else if(dim==="equipo"){ keys=[(c.team||"(sin equipo)")]; } else if(dim==="liga"){ keys=[(c.league||"(sin liga)")]; } else if(dim==="marca"){ keys=[(c.brand||"(sin marca)")]; } else { keys=[(c.player||"(sin jugador)")]; } keys.forEach(function(k){ (groups[k]=groups[k]||[]).push(c); }); }); return Object.keys(groups).map(function(k){ var m=metrics(groups[k]); m.key=k; return m; }).filter(function(r){return r.n>0;}).sort(function(a,b){ return b.roi-a.roi; }); }
@@ -22440,7 +22466,7 @@ window._cvEtapaIncoming=function(r){
   var l=_etLoad();
   if((r.u||0)>(l.u||0)){ try{ localStorage.setItem("cv10_etapa", JSON.stringify({ mode:(r.mode==="espana"?"espana":"australia"), espStart:(r.espStart||""), u:r.u })); window.dispatchEvent(new Event("cv-etapa")); }catch(e){} }
 };
-function _etCost(c){ return (c.buyPrice||0)*(c.quantity||1); }
+function _etCost(c){ return ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)); }
 function _etRec(c){ return (c.sellPrice||0)*(c.quantity||1)*(1-(c.platformFee||0)/100)-(c.shippingCost||0); }
 function _etInv(cards){ return (cards||[]).filter(function(c){ return c && c.mode==="inventory"; }); }
 /* A qué sesión pertenece una carta: sin vender = donde la gestionas; vendida = donde se vendió */
@@ -22719,7 +22745,7 @@ function App() {
                     React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } },
                         React.createElement("div", { style: { width: 30, height: 30, borderRadius: 9, padding: 2, boxSizing: "border-box", background: "linear-gradient(135deg,#004D98,#A50044)", flexShrink: 0 } }, React.createElement("img", { src: CV_LOGO, alt: "The Card Girl", style: { width: "100%", height: "100%", borderRadius: 7, objectFit: "cover", display: "block", border: "1.5px solid " + BG, boxSizing: "border-box" } })),
                         React.createElement("div", { style: { display: "flex", flexDirection: "column", lineHeight: 1, justifyContent: "center" } }, React.createElement("span", { style: { fontFamily: "'Saira Condensed',Inter,sans-serif", fontSize: 16, fontWeight: 800, letterSpacing: "0.03em", textTransform: "uppercase", color: TXT, whiteSpace: "nowrap" } }, "The Card Girl"), React.createElement("span", { style: { fontSize: 7, fontWeight: 700, letterSpacing: "0.16em", color: "#A50044", textTransform: "uppercase", whiteSpace: "nowrap", marginTop: 2 } }, "M\u00E1s que cromos")),
-                        React.createElement("span", { style: { fontSize: 10, color: "#16a34a", marginLeft: 5, fontWeight: 700, background: "#f0fdf4", padding: "1px 6px", borderRadius: 10 } }, "v334")),
+                        React.createElement("span", { style: { fontSize: 10, color: "#16a34a", marginLeft: 5, fontWeight: 700, background: "#f0fdf4", padding: "1px 6px", borderRadius: 10 } }, "v335")),
                     React.createElement("nav", { id: "cv-top-nav", style: { display: "flex", height: 54 } }, TABSV.map(([k, l]) => (React.createElement("button", { key: k, onClick: () => setTab(k), style: { padding: (TABSV.length > 6 ? "0 6px" : "0 9px"), height: "100%", border: "none", background: "none", borderBottom: "2px solid " + (tab === k ? BLUE : "transparent"), color: tab === k ? BLUE : SUB, fontFamily: "Inter,sans-serif", fontWeight: tab === k ? 600 : 500, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" } }, l))))),
                 React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center" } },
                     React.createElement(EtapaSwitch, { etapa: etapa, compact: etapa.mode === "espana", onWizard: function(){ setShowWiz(true); } }),
@@ -23086,7 +23112,7 @@ showChecklist && React.createElement("div", { style: { position: "fixed", bottom
       React.createElement("button", { onClick: function() { setShowSettings(false); }, style: { background: "none", border: "none", fontSize: 20, cursor: "pointer", color: SUB, lineHeight: 1 } }, "\u00D7")
     ),
     React.createElement("div", { style: { background: BGS, border: "1px solid " + BDR, borderRadius: 10, padding: "11px 13px", marginBottom: 18 } },
-      React.createElement("div", { style: { fontSize: 15, fontWeight: 800, color: TXT } }, "CromoVault v334"),
+      React.createElement("div", { style: { fontSize: 15, fontWeight: 800, color: TXT } }, "CromoVault v335"),
       (function(){ var t, ok=false; if(!window._currentUser){ t="\u26A0\uFE0F Sin sesi\u00F3n \u2014 los cambios NO se suben a la nube"; } else if(window._cvSyncErr){ t="\u26A0\uFE0F La \u00FAltima subida no se confirm\u00F3 \u2014 revisa tu conexi\u00F3n"; } else if(window._cvLastSync){ var s=Math.round((Date.now()-window._cvLastSync)/1000); t="\u2714 Nube sincronizada (hace "+(s<90?s+"s":Math.round(s/60)+" min")+")"; ok=true; } else { t="Nube conectada"; ok=true; } if(ok){ t += window._cvCardsV2 ? " \u00b7 cada carta guardada por separado" : (window._cvV2Err ? " \u00b7 \u26A0\uFE0F no se pudo activar el guardado por carta ("+window._cvV2Err+")" : ""); } return React.createElement("div", { style: { fontSize: 11.5, color: ok?"#0a7a55":"#c0392b", marginTop: 4, fontWeight: 600 } }, t); })()
     ),
     React.createElement("button", { onClick: function(){ setShowSettings(false); setTab("web"); }, style: { width: "100%", padding: "11px 14px", background: BGS, border: "1px solid " + BDR, borderRadius: 10, cursor: "pointer", fontSize: 13.5, color: TXT, fontFamily: "Inter,sans-serif", fontWeight: 700, textAlign: "left", marginBottom: 18 } }, "\uD83D\uDECD\uFE0F Mi web \u203A ", React.createElement("span", { style: { fontWeight: 500, color: SUB } }, "Configuraci\u00f3n, breaks, solicitudes y escaparate est\u00e1n ahora en su propio apartado")),
