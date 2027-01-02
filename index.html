@@ -17426,7 +17426,7 @@ function apyCalc(c) {
     const base = ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c));
     if (!base)
         return null;
-    const r = pc((c.sellPrice || 0) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), base);
+    const r = pc((c.sellPrice || 0) * (c.quantity || 1) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), base);
     return (Math.pow(1 + r / 100, 365 / d) - 1) * 100;
 }
 function dlJSON(cards, invoices) {
@@ -17940,7 +17940,7 @@ function CardRow({ card, onEdit, onDelete, onSell, onDuplicate, showPnl, onSetDe
     var _a, _b;
     const [open, setOpen] = useState(false), [lst, setLst] = useState(false);
     const isSold = card.status === "sold", isListed = card.status === "listed";
-    const cost = ((card.buyPrice || 0) * (card.quantity || 1) + _cvExtra(card)), n = isSold ? np(card) : 0, r = isSold ? pc((card.sellPrice || 0) * (1 - (card.platformFee || 0) / 100) - (card.shippingCost || 0), cost) : 0;
+    const cost = ((card.buyPrice || 0) * (card.quantity || 1) + _cvExtra(card)), n = isSold ? np(card) : 0, r = isSold ? pc((card.sellPrice || 0) * (card.quantity || 1) * (1 - (card.platformFee || 0) / 100) - (card.shippingCost || 0), cost) : 0;
     const ap = isSold ? apyCalc(card) : null, tt = card.targetPrice > 0 && !isSold ? card.targetPrice - (card.buyPrice || 0) : null;
     const daysListed = isListed && card.listingDate ? daysSince(card.listingDate) : null;
     const alert30 = daysListed !== null && daysListed >= 30;
@@ -18226,7 +18226,7 @@ function DashTab({ cards, onEdit, onDelete, onSell, onDuplicate, lots }) {
         monthly[k] = { month: k, pnl: 0 }; monthly[k].pnl += np(c); });
     const allChartData = Object.values(monthly).sort((a, b) => a.month.localeCompare(b.month));
     const chartData = chartRange === "todo" ? allChartData : chartRange === "12m" ? allChartData.slice(-12) : chartRange === "6m" ? allChartData.slice(-6) : allChartData.slice(-3);
-    const topSold = sold.map(c => ({ name: c.name, pnl: np(c), r: pc((c.sellPrice || 0) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c))) })).sort((a, b) => b.pnl - a.pnl).slice(0, 4);
+    const topSold = sold.map(c => ({ name: c.name, pnl: np(c), r: pc((c.sellPrice || 0) * (c.quantity || 1) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c))) })).sort((a, b) => b.pnl - a.pnl).slice(0, 4);
     const favs = cards.filter(c => c.isFavorite).slice(0, 4);
     const recent = inv.slice().sort((a, b) => (b.buyDate || "").localeCompare(a.buyDate || "")).slice(0, 5);
 
@@ -19165,7 +19165,7 @@ function AnalyticsTab({ cards, onOpenCard }) {
         if (!cs.length)
             return null;
         const avgDays = cs.reduce((a, c) => a + (new Date(c.sellDate) - new Date(c.buyDate)) / 86400000, 0) / cs.length;
-        const avgRoi = cs.reduce((a, c) => a + pc((c.sellPrice || 0) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c))), 0) / cs.length;
+        const avgRoi = cs.reduce((a, c) => a + pc((c.sellPrice || 0) * (c.quantity || 1) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c))), 0) / cs.length;
         return { k, label, count: cs.length, avgDays: Math.round(avgDays), avgRoi };
     }).filter(Boolean);
     // Platform stats
@@ -19173,7 +19173,7 @@ function AnalyticsTab({ cards, onOpenCard }) {
         const ps = sold.filter(c => c.platform === p);
         if (!ps.length)
             return null;
-        const avgRoi = ps.reduce((a, c) => a + pc((c.sellPrice || 0) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c))), 0) / ps.length;
+        const avgRoi = ps.reduce((a, c) => a + pc((c.sellPrice || 0) * (c.quantity || 1) * (1 - (c.platformFee || 0) / 100) - (c.shippingCost || 0), ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c))), 0) / ps.length;
         const avgFee = ps.reduce((a, c) => a + (c.platformFee || 0), 0) / ps.length;
         const totalProfit = ps.reduce((a, c) => a + np(c), 0);
         return { p, count: ps.length, avgRoi, avgFee, totalProfit };
@@ -20173,7 +20173,7 @@ function LotModal({ cards, onSell, onSellMany, onClose }) {
     const selCards = listed.filter(c => sel.includes(c.id));
     const totalCost = selCards.reduce((a, c) => a + ((c.buyPrice || 0) * (c.quantity || 1) + _cvExtra(c)), 0);
     const sellPrice = parseFloat(pr) || 0, feeAmt = sellPrice * ((parseFloat(fe) || 0) / 100), shipAmt = parseFloat(sh) || 0, net = sellPrice - feeAmt - shipAmt - totalCost;
-    function confirm() { var _tot = parseFloat(pr) || 0; var _sumCost = selCards.reduce(function(a,c){ return a + (c.buyPrice||0)*(c.quantity||1); }, 0); var _r = selCards.map(function(c){ var base = (_sumCost>0) ? (_tot * (((c.buyPrice||0)*(c.quantity||1)) / _sumCost)) : (_tot / selCards.length); return Math.round(base*100)/100; }); var _sum = _r.reduce(function(a,b){ return a+b; }, 0); var _diff = Math.round((_tot - _sum)*100)/100; if(_r.length) _r[_r.length-1] = Math.round((_r[_r.length-1] + _diff)*100)/100; /* el envio se reparte entre las cartas; antes se restaba entero en cada una */ var _sh = parseFloat(sh) || 0, _ss = selCards.map(function(c,_i){ return Math.round((_tot > 0 ? _sh * _r[_i] / _tot : _sh / selCards.length) * 100) / 100; }); if (_ss.length) _ss[_ss.length-1] = Math.round((_ss[_ss.length-1] + _sh - _ss.reduce(function(a,b){ return a+b; }, 0)) * 100) / 100; var _updated = selCards.map(function(c,_i){ return Object.assign(Object.assign({}, c), { status: "sold", sellPrice: Math.round((_r[_i]/(c.quantity||1))*100)/100, sellDate: dt, platformFee: parseFloat(fe) || 0, shippingCost: _ss[_i], shipSplit: 1, platform: pl, soldTo: (lbu.trim() || c.soldTo || ""), reviewCode: (c.reviewCode||Math.random().toString(36).slice(2,6)) }); }); if(onSellMany){ onSellMany(_updated); } else { _updated.forEach(function(u){ onSell(u); }); } onClose(); }
+    function confirm() { var _lc = function(c){ return (c.buyPrice||0)*(c.quantity||1) + _cvExtra(c); }; var _tot = parseFloat(pr) || 0; var _sumCost = selCards.reduce(function(a,c){ return a + _lc(c); }, 0); var _r = selCards.map(function(c){ var base = (_sumCost>0) ? (_tot * (_lc(c) / _sumCost)) : (_tot / selCards.length); return Math.round(base*100)/100; }); var _sum = _r.reduce(function(a,b){ return a+b; }, 0); var _diff = Math.round((_tot - _sum)*100)/100; if(_r.length) _r[_r.length-1] = Math.round((_r[_r.length-1] + _diff)*100)/100; /* el envio se reparte entre las cartas; antes se restaba entero en cada una */ var _sh = parseFloat(sh) || 0, _ss = selCards.map(function(c,_i){ return Math.round((_tot > 0 ? _sh * _r[_i] / _tot : _sh / selCards.length) * 100) / 100; }); if (_ss.length) _ss[_ss.length-1] = Math.round((_ss[_ss.length-1] + _sh - _ss.reduce(function(a,b){ return a+b; }, 0)) * 100) / 100; var _updated = selCards.map(function(c,_i){ return Object.assign(Object.assign({}, c), { status: "sold", sellPrice: Math.round((_r[_i]/(c.quantity||1))*10000)/10000, sellDate: dt, platformFee: parseFloat(fe) || 0, shippingCost: _ss[_i], shipSplit: 1, platform: pl, soldTo: (lbu.trim() || c.soldTo || ""), reviewCode: (c.reviewCode||Math.random().toString(36).slice(2,6)) }); }); if(onSellMany){ onSellMany(_updated); } else { _updated.forEach(function(u){ onSell(u); }); } onClose(); }
     return (React.createElement("div", { style: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 } },
         React.createElement("div", { style: { background: BG, borderRadius: 16, width: "100%", maxWidth: 560, maxHeight: "90vh", overflowY: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.18)", border: "1px solid " + BDR } },
             React.createElement("div", { style: { padding: "16px 22px", borderBottom: "1px solid " + BDR, display: "flex", justifyContent: "space-between", alignItems: "center" } },
@@ -22750,7 +22750,7 @@ function App() {
                     React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } },
                         React.createElement("div", { style: { width: 30, height: 30, borderRadius: 9, padding: 2, boxSizing: "border-box", background: "linear-gradient(135deg,#004D98,#A50044)", flexShrink: 0 } }, React.createElement("img", { src: CV_LOGO, alt: "The Card Girl", style: { width: "100%", height: "100%", borderRadius: 7, objectFit: "cover", display: "block", border: "1.5px solid " + BG, boxSizing: "border-box" } })),
                         React.createElement("div", { style: { display: "flex", flexDirection: "column", lineHeight: 1, justifyContent: "center" } }, React.createElement("span", { style: { fontFamily: "'Saira Condensed',Inter,sans-serif", fontSize: 16, fontWeight: 800, letterSpacing: "0.03em", textTransform: "uppercase", color: TXT, whiteSpace: "nowrap" } }, "The Card Girl"), React.createElement("span", { style: { fontSize: 7, fontWeight: 700, letterSpacing: "0.16em", color: "#A50044", textTransform: "uppercase", whiteSpace: "nowrap", marginTop: 2 } }, "M\u00E1s que cromos")),
-                        React.createElement("span", { style: { fontSize: 10, color: "#16a34a", marginLeft: 5, fontWeight: 700, background: "#f0fdf4", padding: "1px 6px", borderRadius: 10 } }, "v337")),
+                        React.createElement("span", { style: { fontSize: 10, color: "#16a34a", marginLeft: 5, fontWeight: 700, background: "#f0fdf4", padding: "1px 6px", borderRadius: 10 } }, "v338")),
                     React.createElement("nav", { id: "cv-top-nav", style: { display: "flex", height: 54 } }, TABSV.map(([k, l]) => (React.createElement("button", { key: k, onClick: () => setTab(k), style: { padding: (TABSV.length > 6 ? "0 6px" : "0 9px"), height: "100%", border: "none", background: "none", borderBottom: "2px solid " + (tab === k ? BLUE : "transparent"), color: tab === k ? BLUE : SUB, fontFamily: "Inter,sans-serif", fontWeight: tab === k ? 600 : 500, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" } }, l))))),
                 React.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center" } },
                     React.createElement(EtapaSwitch, { etapa: etapa, compact: etapa.mode === "espana", onWizard: function(){ setShowWiz(true); } }),
@@ -23116,7 +23116,7 @@ showChecklist && React.createElement("div", { style: { position: "fixed", bottom
       React.createElement("button", { onClick: function() { setShowSettings(false); }, style: { background: "none", border: "none", fontSize: 20, cursor: "pointer", color: SUB, lineHeight: 1 } }, "\u00D7")
     ),
     React.createElement("div", { style: { background: BGS, border: "1px solid " + BDR, borderRadius: 10, padding: "11px 13px", marginBottom: 18 } },
-      React.createElement("div", { style: { fontSize: 15, fontWeight: 800, color: TXT } }, "CromoVault v337"),
+      React.createElement("div", { style: { fontSize: 15, fontWeight: 800, color: TXT } }, "CromoVault v338"),
       (function(){ var t, ok=false; if(!window._currentUser){ t="\u26A0\uFE0F Sin sesi\u00F3n \u2014 los cambios NO se suben a la nube"; } else if(window._cvSyncErr){ t="\u26A0\uFE0F La \u00FAltima subida no se confirm\u00F3 \u2014 revisa tu conexi\u00F3n"; } else if(window._cvLastSync){ var s=Math.round((Date.now()-window._cvLastSync)/1000); t="\u2714 Nube sincronizada (hace "+(s<90?s+"s":Math.round(s/60)+" min")+")"; ok=true; } else { t="Nube conectada"; ok=true; } if(ok){ t += window._cvCardsV2 ? " \u00b7 cada carta guardada por separado" : (window._cvV2Err ? " \u00b7 \u26A0\uFE0F no se pudo activar el guardado por carta ("+window._cvV2Err+")" : ""); } return React.createElement("div", { style: { fontSize: 11.5, color: ok?"#0a7a55":"#c0392b", marginTop: 4, fontWeight: 600 } }, t); })()
     ),
     React.createElement("div", { style: { fontSize: 11, fontWeight: 600, color: SUB, marginBottom: 8 } }, "AYUDA"),
